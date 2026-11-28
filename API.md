@@ -60,8 +60,9 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  │  ├─ download(name)                      saves a .png
 │  │  └─ resize(size) / resize(w, h), clear(), width, height
 │  ├─ batcher: Batcher
-│  │  └─ batch(root) → BatchedMesh[]         static meshes under root → one BatchedMesh per material, in place
-│  │                                         skips sprites, Text, invisible, userData.batch = false
+│  │  ├─ batch(root) → BatchedMesh[]         static meshes under root → one BatchedMesh per material, in place
+│  │  │                                      skips sprites, Text, invisible, userData.batch = false
+│  │  └─ release(root)                       frees and forgets the batches made under root (scenery taken down)
 │  ├─ internals: three.WebGLRenderer | WebGPURenderer   renderer: "WebGPU" loads three/webgpu (falls back to WebGL 2 without WebGPU);
 │  │                                         it draws built-in materials only: no ShaderMaterial, onBeforeCompile or Text (troika)
 │  ├─ backend                                "WebGL" | "WebGPU" | "WebGPU (WebGL 2)"

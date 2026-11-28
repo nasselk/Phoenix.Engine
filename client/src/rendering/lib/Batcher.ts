@@ -31,7 +31,7 @@ export class Batcher {
 	 * mesh's children stay too, under an empty object standing where the mesh stood.
 	 *
 	 * For scenery only: a batched mesh no longer exists, so moving it afterwards does nothing. The
-	 * batches are freed with the renderer.
+	 * batches are freed with the renderer, or sooner with `release(root)`.
 	 *
 	 * @returns The batches it made.
 	 */
@@ -169,16 +169,21 @@ export class Batcher {
 		return batches;
 	}
 
-	/** Frees every batch it made. The renderer calls it when it is destroyed. */
-	public destroy(): void {
-		for (const made of this.batches.values()) {
-			for (const batched of made) {
-				batched.removeFromParent();
-				batched.dispose();
-			}
+	/** Frees the batches made under `root` and forgets them, for scenery taken down before the renderer goes (a level unloaded). */
+	public release(root: Object3D): void {
+		for (const batched of this.batches.get(root) ?? []) {
+			batched.removeFromParent();
+			batched.dispose();
 		}
 
-		this.batches.clear();
+		this.batches.delete(root);
+	}
+
+	/** Frees every batch it made. The renderer calls it when it is destroyed. */
+	public destroy(): void {
+		for (const root of [...this.batches.keys()]) {
+			this.release(root);
+		}
 	}
 
 	/** What every geometry sharing a batch must agree on: the same attributes, laid out the same way, and an index or none. */
