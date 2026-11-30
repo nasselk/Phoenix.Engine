@@ -29,7 +29,11 @@
 		{ id: "select", label: "Select", icon: MousePointer2 },
 		{ id: "move", label: "Move and rotate", icon: Move3d },
 		{ id: "remove", label: "Remove", icon: Trash2 },
-	] as const satisfies readonly { id: EditorTool; label: string; icon: unknown }[];
+	] as const satisfies readonly {
+		id: EditorTool;
+		label: string;
+		icon: unknown;
+	}[];
 
 	const TOGGLES = [
 		{ id: "wireframe", label: "Wireframe", icon: Box },
@@ -44,8 +48,20 @@
 <Grid>
 	<GridCell at="middle_left">
 		<div class="bars">
-			<EditorBar label="Editor tools" mode="one" items={TOOLS} active={(id) => editor.tool === id} onpick={(id) => (editor.tool = id)} />
-			<EditorBar label="Editor view toggles" mode="many" items={TOGGLES} active={(id) => editor[id]} onpick={(id) => (editor[id] = !editor[id])} />
+			<EditorBar
+				label="Editor tools"
+				mode="one"
+				items={TOOLS}
+				active={(id) => editor.tool === id}
+				onpick={(id) => (editor.tool = id)}
+			/>
+			<EditorBar
+				label="Editor view toggles"
+				mode="many"
+				items={TOGGLES}
+				active={(id) => editor[id]}
+				onpick={(id) => (editor[id] = !editor[id])}
+			/>
 		</div>
 	</GridCell>
 

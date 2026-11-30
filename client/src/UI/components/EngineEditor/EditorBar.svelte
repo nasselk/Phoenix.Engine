@@ -13,16 +13,33 @@
 
 	const { label, items, mode, active, onpick }: Props = $props();
 
-	const index = $derived(mode === "one" ? items.findIndex((item) => active(item.id)) : -1);
+	const index = $derived(
+		mode === "one" ? items.findIndex((item) => active(item.id)) : -1,
+	);
 </script>
 
-<div class="bar" role="toolbar" aria-label={label} aria-orientation="vertical" style:--index={index}>
+<div
+	class="bar"
+	role="toolbar"
+	aria-label={label}
+	aria-orientation="vertical"
+	style:--index={index}
+>
 	{#if mode === "one" && index >= 0}
 		<span class="indicator" aria-hidden="true"></span>
 	{/if}
 
 	{#each items as item (item.id)}
-		<button type="button" class="button" class:selected={mode === "one" && active(item.id)} class:on={mode === "many" && active(item.id)} aria-label={item.label} aria-pressed={active(item.id)} title={item.label} onclick={() => onpick(item.id)}>
+		<button
+			type="button"
+			class="button"
+			class:selected={mode === "one" && active(item.id)}
+			class:on={mode === "many" && active(item.id)}
+			aria-label={item.label}
+			aria-pressed={active(item.id)}
+			title={item.label}
+			onclick={() => onpick(item.id)}
+		>
 			<item.icon />
 		</button>
 	{/each}
@@ -61,7 +78,9 @@
 		border-radius: calc(var(--radius) - var(--pad));
 		background: rgba(var(--orange), 0.28);
 		box-shadow: inset 0 0 0 var(--line) rgba(var(--orange), 0.45);
-		transform: translateY(calc(var(--index) * (var(--button) + var(--gap))));
+		transform: translateY(
+			calc(var(--index) * (var(--button) + var(--gap)))
+		);
 		transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.12);
 	}
 

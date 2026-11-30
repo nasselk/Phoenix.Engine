@@ -1,5 +1,5 @@
-import { clamp } from "../math/utils";
-import { removeFromArray } from "../utils/utils";
+import { clamp } from "../../math/utils";
+import { removeFromArray } from "../../utils/utils";
 class Filed {
     constructor() {
         this.bucket = 0;

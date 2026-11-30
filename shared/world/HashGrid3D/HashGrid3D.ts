@@ -1,7 +1,7 @@
-import { clamp } from "../math/utils";
-import type { Vector3Structure } from "../math/vector3";
-import { removeFromArray } from "../utils/utils";
-import type { Positioned } from "./SpatialGrid";
+import { clamp } from "../../math/utils";
+import type { Vector3Structure } from "../../math/vector3";
+import { removeFromArray } from "../../utils/utils";
+import type { Positioned } from "../SpatialGrid";
 
 /** The classes a typed grid sorts its items into, by name. */
 export type HashGridTypes = Record<string, abstract new (...args: any[]) => Positioned>;

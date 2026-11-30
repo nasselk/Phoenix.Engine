@@ -15,6 +15,8 @@ export interface AdSlotProps {
 	width?: string;
 	/** The banner's size in pixels, as the ad network serves it. */
 	dimensions?: { readonly width: number; readonly height: number };
+	/** Whether to draw a placeholder when the ad network doesn't provide a banner. */
+	placeholder?: boolean;
 	/** Runs once the slot is on the page, instead of requesting a banner; what it returns runs when the slot goes. */
 	onmount?: (element: HTMLDivElement) => void | (() => void);
 }

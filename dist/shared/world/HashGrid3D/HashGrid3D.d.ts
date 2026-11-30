@@ -1,5 +1,5 @@
-import type { Vector3Structure } from "../math/vector3";
-import type { Positioned } from "./SpatialGrid";
+import type { Vector3Structure } from "../../math/vector3";
+import type { Positioned } from "../SpatialGrid";
 export type HashGridTypes = Record<string, abstract new (...args: any[]) => Positioned>;
 type TypeKey<Types> = Types extends HashGridTypes ? keyof Types & string : never;
 type ItemOf<T, Types> = Types extends HashGridTypes ? InstanceType<Types[keyof Types]> : T;
