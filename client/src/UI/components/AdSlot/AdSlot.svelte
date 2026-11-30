@@ -20,7 +20,7 @@
 	onMount(() => (element ? onmount(element) : undefined));
 </script>
 
-{#if ads.requestBannerAd}
+{#if ads.requestBannerAd || placeholder}
 	<div
 		class="adSlot {placeholder && 'placeholder'}"
 		bind:this={element}
@@ -35,11 +35,8 @@
 	}
 
 	.placeholder {
-		border: calc(3 * var(--m, var(--px))) dashed
-			color-mix(in srgb, var(--ui-ink) 45%, transparent);
-		background: color-mix(in srgb, var(--ui-paper) 35%, transparent);
-		color: var(--ui-text-ink-dim);
-		font-family: var(--ui-font-display);
-		font-size: calc(22 * var(--m, var(--px)));
+		box-sizing: border-box;
+		border: 3px dashed var(--ad-placeholder-ink, rgb(0 0 0 / 0.45));
+		background: var(--ad-placeholder-fill, rgb(255 255 255 / 0.35));
 	}
 </style>
