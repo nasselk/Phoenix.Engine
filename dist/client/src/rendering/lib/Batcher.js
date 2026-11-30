@@ -103,14 +103,17 @@ export class Batcher {
         this.batches.set(root, [...(this.batches.get(root) ?? []), ...batches]);
         return batches;
     }
-    destroy() {
-        for (const made of this.batches.values()) {
-            for (const batched of made) {
-                batched.removeFromParent();
-                batched.dispose();
-            }
+    release(root) {
+        for (const batched of this.batches.get(root) ?? []) {
+            batched.removeFromParent();
+            batched.dispose();
         }
-        this.batches.clear();
+        this.batches.delete(root);
+    }
+    destroy() {
+        for (const root of [...this.batches.keys()]) {
+            this.release(root);
+        }
     }
     static layout(geometry) {
         const attributes = Object.keys(geometry.attributes)
