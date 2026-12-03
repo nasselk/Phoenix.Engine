@@ -21,6 +21,7 @@ export class NetworkSystem extends EventEmitter {
         super();
         this.attempt = 0;
         this.reconnectRetries = 0;
+        this.connectRetriesLeft = 0;
         this.protocol = new Protocol(options);
         this.handlers = new MessageHandlers(this.protocol.in);
         this.manuallyDisconnected = false;
@@ -42,21 +43,53 @@ export class NetworkSystem extends EventEmitter {
         this.statsTimer = new Interval(() => this.computeStats(), 1000, false);
         this.statsTimer.pause();
     }
-    async connect(url) {
-        const attempt = ++this.attempt;
-        await this.close();
+    async connect(url, attempts = 1) {
+        if (!Number.isInteger(attempts) || attempts < 1) {
+            throw new RangeError(`Connection attempts must be a whole number of at least 1, got ${attempts}`);
+        }
+        const attempt = this.attempt + 1;
+        const reconnecting = this.reconnecting;
+        await this.disconnect();
         if (attempt !== this.attempt) {
             throw new Error("Connection superseded by a later connect or disconnect");
         }
+        this.reconnecting = reconnecting;
         const baseURL = (this.baseURL = (url instanceof URL ? url.toString() : url).replace(/\/+$/, ""));
-        return this.setupWebSocket(baseURL.replace(/^http/, "ws") + SOCKET_ROUTE);
+        const socketURL = baseURL.replace(/^http/, "ws") + SOCKET_ROUTE;
+        for (let failures = 0;; failures++) {
+            this.connectRetriesLeft = attempts - 1 - failures;
+            try {
+                return await this.setupWebSocket(socketURL);
+            }
+            catch (err) {
+                if (attempt !== this.attempt) {
+                    throw new Error("Connection superseded by a later connect or disconnect");
+                }
+                if (failures + 1 >= attempts) {
+                    throw err;
+                }
+                const delay = this.retryDelay(failures);
+                warn("Network", `Connection failed, attempt ${failures + 2} of ${attempts} in ${Math.round(delay)} ms`, err instanceof Error ? err.message : err);
+                await wait(delay);
+                if (attempt !== this.attempt) {
+                    throw new Error("Connection superseded by a later connect or disconnect");
+                }
+            }
+        }
+    }
+    async send(event, ...[data]) {
+        if (this.readyState === NetworkState.CONNECTING) {
+            await this.promise;
+        }
+        if (this.readyState !== NetworkState.OPEN) {
+            throw new Error("Cannot send message when socket is not open");
+        }
+        await this.transmit(this.protocol.encode(event, data));
+        return this;
     }
     async disconnect(code, reason) {
         this.attempt++;
         this.reconnecting = false;
-        return this.close(code, reason);
-    }
-    async close(code, reason) {
         this.reconnectTimeout?.clear();
         this.reconnectTimeout = undefined;
         return new Promise((resolve) => {
@@ -91,22 +124,13 @@ export class NetworkSystem extends EventEmitter {
                 if (!opened) {
                     reject(new Error(`WebSocket closed before opening (code ${event.code}${event.reason ? `: ${event.reason}` : ""})`));
                 }
-                if (socket === this.socket) {
+                const retriedByConnect = !opened && !this.manuallyDisconnected && this.connectRetriesLeft > 0;
+                if (socket === this.socket && !retriedByConnect) {
                     this.onDisconnect(event.code, event.reason);
                 }
             });
         });
         return this.promise;
-    }
-    async send(event, ...[data]) {
-        if (this.readyState === NetworkState.CONNECTING) {
-            await this.promise;
-        }
-        if (this.readyState !== NetworkState.OPEN) {
-            throw new Error("Cannot send message when socket is not open");
-        }
-        await this.transmit(this.protocol.encode(event, data));
-        return this;
     }
     async transmit(buffer) {
         this.state.out.bytes += buffer.byteLength;
@@ -174,10 +198,9 @@ export class NetworkSystem extends EventEmitter {
         this.statsTimer.pause();
         const retrying = !this.manuallyDisconnected && this.baseURL !== undefined && RETRYABLE.has(code) && this.reconnectRetries < MAX_RETRIES;
         this.emit("disconnection", code, reason, this.manuallyDisconnected, retrying);
-        if (!this.manuallyDisconnected && this.baseURL) {
+        if (retrying && this.baseURL !== undefined) {
             const baseURL = this.baseURL;
-            const floor = code === 1013 ? 4 * RETRY_BASE : RETRY_BASE;
-            const delay = Math.min(floor * 2 ** this.reconnectRetries, RETRY_MAX) * (0.5 + Math.random() * 0.5);
+            const delay = this.retryDelay(this.reconnectRetries, code);
             this.reconnectRetries++;
             warn("Network", `Connection closed (${code}), retry ${this.reconnectRetries} in ${Math.round(delay)} ms`, reason);
             this.reconnectTimeout = new Timeout(() => {
@@ -188,10 +211,17 @@ export class NetworkSystem extends EventEmitter {
             }, delay);
         }
         else {
+            if (!this.manuallyDisconnected && this.reconnectRetries >= MAX_RETRIES) {
+                warn("Network", `Giving up after ${MAX_RETRIES} retries`);
+            }
             this.reconnectRetries = 0;
             log("Network", "Disconnected from server with code", code, reason);
         }
         this.manuallyDisconnected = false;
+    }
+    retryDelay(retries, code) {
+        const floor = code === 1013 ? 4 * RETRY_BASE : RETRY_BASE;
+        return Math.min(floor * 2 ** retries, RETRY_MAX) * (0.5 + Math.random() * 0.5);
     }
     computeStats() {
         const state = this.state;

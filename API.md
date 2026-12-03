@@ -121,7 +121,13 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse)…
 │
 ├─ network: NetworkSystem<In, Out, …>
-│  ├─ connect(url), disconnect(code?, reason?)  reconnects by itself after a dropped connection, as a new socket;
+│  ├─ connect(url, attempts = 1)             tries that many times (a whole number ≥ 1, else RangeError), with the
+│  │                                         reconnection backoff between tries; rejects "superseded" when a later
+│  │                                         connect or disconnect overtakes it
+│  ├─ disconnect(code?, reason?)             also stops a connect still trying
+│  │                                         reconnects by itself, as a new socket, when a connection closes with 1001,
+│  │                                         1006, 1011, 1012 or 1013, up to 10 retries in a row; any other close (the
+│  │                                         server dropping a player on purpose) stays closed;
 │  │                                         the world is not cleared: call engine.world.clear() on "reconnection"
 │  │                                         before rejoining, or entities that died meanwhile stay
 │  ├─ send(event, data?)                     typed by the out list and schemas
@@ -131,7 +137,7 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  ├─ latency, loss                          simulated lag (ms) and loss (0…1)
 │  ├─ stats { in, out: { bps, mps }, latency }, readyState: NetworkState, buffered, protocol, destroy()
 │  │                                         latency: set by the game from its own ping events; EditorView shows it
-│  └─ on("connection" | "disconnection" [code, reason, manual] | "reconnection" | "message" [event, reader] | "stats" [stats])
+│  └─ on("connection" | "disconnection" [code, reason, manual, retrying] | "reconnection" | "message" [event, reader] | "stats" [stats])
 │
 ├─ loop: GameLoop
 │  ├─ maxFrameRate, speed, frameID, paused, pause(), resume()

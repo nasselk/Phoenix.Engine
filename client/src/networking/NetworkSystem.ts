@@ -86,6 +86,8 @@ export class NetworkSystem<
 	private manuallyDisconnected: boolean;
 	private reconnecting: boolean;
 	private reconnectRetries = 0;
+	/** Tries the running `connect` has left: a socket that fails to open is its to retry, not the automatic reconnection's. */
+	private connectRetriesLeft = 0;
 	private readonly simulation: {
 		latency: number;
 		loss: number;
@@ -128,23 +130,77 @@ export class NetworkSystem<
 	 * Connects to the server, closing any connection already open.
 	 *
 	 * @param url Base URL of the server, e.g. `http://localhost:3000`. `ws(s)://` is derived from it.
+	 * @param attempts How many times to try before giving up, with the reconnection backoff between tries. A whole number, at least 1.
 	 *
 	 * @returns A promise that resolves to the WebSocket instance when the connection is established.
 	 */
-	public async connect(url: URL | string): Promise<WebSocket> {
-		const attempt = ++this.attempt;
+	public async connect(url: URL | string, attempts: number = 1): Promise<WebSocket> {
+		if (!Number.isInteger(attempts) || attempts < 1) {
+			throw new RangeError(`Connection attempts must be a whole number of at least 1, got ${attempts}`);
+		}
 
-		await this.close();
+		const attempt = this.attempt + 1; // Bump the attempt before closing, so a connect still closing the last socket knows it was overtaken.
+		const reconnecting = this.reconnecting;
+
+		await this.disconnect();
 
 		if (attempt !== this.attempt) {
 			throw new Error("Connection superseded by a later connect or disconnect");
 		}
 
+		this.reconnecting = reconnecting;
+
 		// A trailing slash would double up against the route, which starts with one.
 		const baseURL = (this.baseURL = (url instanceof URL ? url.toString() : url).replace(/\/+$/, ""));
 
 		// http -> ws, https -> wss. Anchored so a host containing "http" is left alone.
-		return this.setupWebSocket(baseURL.replace(/^http/, "ws") + SOCKET_ROUTE);
+		const socketURL = baseURL.replace(/^http/, "ws") + SOCKET_ROUTE;
+
+		for (let failures = 0; ; failures++) {
+			this.connectRetriesLeft = attempts - 1 - failures;
+
+			try {
+				return await this.setupWebSocket(socketURL);
+			} catch (err) {
+				if (attempt !== this.attempt) {
+					throw new Error("Connection superseded by a later connect or disconnect");
+				}
+
+				if (failures + 1 >= attempts) {
+					throw err;
+				}
+
+				const delay = this.retryDelay(failures);
+
+				warn("Network", `Connection failed, attempt ${failures + 2} of ${attempts} in ${Math.round(delay)} ms`, err instanceof Error ? err.message : err);
+
+				await wait(delay);
+
+				if (attempt !== this.attempt) {
+					throw new Error("Connection superseded by a later connect or disconnect");
+				}
+			}
+		}
+	}
+
+	/**
+	 * Sends an event to the server.
+	 *
+	 * @param event The event to send. Must be one of the names declared in `settings.out.events`.
+	 * @param data The payload. Encoded data when the event has an outbound schema, an optional buffer otherwise.
+	 */
+	public async send<K extends OutboundEvent<C>>(event: K, ...[data]: SendPayload<C, K>): Promise<this> {
+		if (this.readyState === NetworkState.CONNECTING) {
+			await this.promise;
+		}
+
+		if (this.readyState !== NetworkState.OPEN) {
+			throw new Error("Cannot send message when socket is not open");
+		}
+
+		await this.transmit(this.protocol.encode(event, data));
+
+		return this;
 	}
 
 	/**
@@ -159,11 +215,6 @@ export class NetworkSystem<
 		this.attempt++;
 		this.reconnecting = false;
 
-		return this.close(code, reason);
-	}
-
-	private async close(code?: number, reason?: string): Promise<this> {
-		// A pending retry would otherwise reconnect right after a deliberate disconnect.
 		this.reconnectTimeout?.clear();
 		this.reconnectTimeout = undefined;
 
@@ -212,33 +263,15 @@ export class NetworkSystem<
 					reject(new Error(`WebSocket closed before opening (code ${event.code}${event.reason ? `: ${event.reason}` : ""})`));
 				}
 
-				if (socket === this.socket) {
+				const retriedByConnect = !opened && !this.manuallyDisconnected && this.connectRetriesLeft > 0;
+
+				if (socket === this.socket && !retriedByConnect) {
 					this.onDisconnect(event.code, event.reason);
 				}
 			});
 		});
 
 		return this.promise;
-	}
-
-	/**
-	 * Sends an event to the server.
-	 *
-	 * @param event The event to send. Must be one of the names declared in `settings.out.events`.
-	 * @param data The payload. Encoded data when the event has an outbound schema, an optional buffer otherwise.
-	 */
-	public async send<K extends OutboundEvent<C>>(event: K, ...[data]: SendPayload<C, K>): Promise<this> {
-		if (this.readyState === NetworkState.CONNECTING) {
-			await this.promise;
-		}
-
-		if (this.readyState !== NetworkState.OPEN) {
-			throw new Error("Cannot send message when socket is not open");
-		}
-
-		await this.transmit(this.protocol.encode(event, data));
-
-		return this;
 	}
 
 	/** Send one framed message, counted, through the simulated loss and latency. */
@@ -352,10 +385,9 @@ export class NetworkSystem<
 		this.emit("disconnection", code, reason, this.manuallyDisconnected, retrying);
 
 		// 1006 is an abnormal close: no close frame, so the server never decided to drop us.
-		if (!this.manuallyDisconnected && this.baseURL) {
+		if (retrying && this.baseURL !== undefined) {
 			const baseURL = this.baseURL;
-			const floor = code === 1013 ? 4 * RETRY_BASE : RETRY_BASE;
-			const delay = Math.min(floor * 2 ** this.reconnectRetries, RETRY_MAX) * (0.5 + Math.random() * 0.5);
+			const delay = this.retryDelay(this.reconnectRetries, code);
 
 			this.reconnectRetries++;
 			warn("Network", `Connection closed (${code}), retry ${this.reconnectRetries} in ${Math.round(delay)} ms`, reason);
@@ -367,11 +399,22 @@ export class NetworkSystem<
 				});
 			}, delay);
 		} else {
+			if (!this.manuallyDisconnected && this.reconnectRetries >= MAX_RETRIES) {
+				warn("Network", `Giving up after ${MAX_RETRIES} retries`);
+			}
+
 			this.reconnectRetries = 0;
 			log("Network", "Disconnected from server with code", code, reason);
 		}
 
 		this.manuallyDisconnected = false;
+	}
+
+	/** Milliseconds to wait before retry number `retries` (from 0): doubling from RETRY_BASE up to RETRY_MAX, jittered, longer after a 1013 (server overloaded). */
+	private retryDelay(retries: number, code?: number): number {
+		const floor = code === 1013 ? 4 * RETRY_BASE : RETRY_BASE;
+
+		return Math.min(floor * 2 ** retries, RETRY_MAX) * (0.5 + Math.random() * 0.5);
 	}
 
 	private computeStats(): void {
