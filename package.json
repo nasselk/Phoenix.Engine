@@ -67,7 +67,7 @@
 		"prepare": "husky || true"
 	},
 	"dependencies": {
-		"@lucide/svelte": "^1.84.0",
+		"@lucide/svelte": "^1.87.0",
 		"@nasselk/binarypack": "github:nasselk/BinaryPack#v1.3.0",
 		"howler": "^2.2.4",
 		"@types/howler": "^2.2.13",
