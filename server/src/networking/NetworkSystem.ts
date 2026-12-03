@@ -460,13 +460,19 @@ export class NetworkSystem<
 			return refusal;
 		}
 
-		// Cheap rejection before the handshake. `open` checks again, per IP, once Bun owns the socket.
+		// Cheap rejection before the handshake, so the client's connect fails and it can try another server. `open` checks again once Bun owns the socket.
 		if (this.sockets.size >= this.settings.ws.maxConnections) {
 			return new Response("Server full", { status: 503 });
 		}
 
+		const ip = this.http.ip(req);
+
+		if (this.IPList.getCount(ip) >= this.settings.ws.maxConnectionsPerIP) {
+			return new Response("Too many connections from this address", { status: 429 });
+		}
+
 		// On success Bun owns the socket and we must NOT return a Response.
-		if (server.upgrade(req as unknown as Request, { data: { ip: this.http.ip(req) } })) {
+		if (server.upgrade(req as unknown as Request, { data: { ip } })) {
 			return undefined;
 		}
 

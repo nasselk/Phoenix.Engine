@@ -233,7 +233,11 @@ export class NetworkSystem extends EventEmitter {
         if (this.sockets.size >= this.settings.ws.maxConnections) {
             return new Response("Server full", { status: 503 });
         }
-        if (server.upgrade(req, { data: { ip: this.http.ip(req) } })) {
+        const ip = this.http.ip(req);
+        if (this.IPList.getCount(ip) >= this.settings.ws.maxConnectionsPerIP) {
+            return new Response("Too many connections from this address", { status: 429 });
+        }
+        if (server.upgrade(req, { data: { ip } })) {
             return undefined;
         }
         return new Response("WebSocket upgrade failed", { status: 500 });
