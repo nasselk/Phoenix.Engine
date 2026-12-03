@@ -129,14 +129,21 @@ export class NetworkSystem<
 	/**
 	 * Connects to the server, closing any connection already open.
 	 *
-	 * @param url Base URL of the server, e.g. `http://localhost:3000`. `ws(s)://` is derived from it.
-	 * @param attempts How many times to try before giving up, with the reconnection backoff between tries. A whole number, at least 1.
+	 * @param url Base URL of the server, e.g. `http://localhost:3000`, or several to try in order (`rankServers`): the first that opens is kept. `ws(s)://` is derived from it.
+	 * @param attempts How many times to try each server before moving to the next, with the reconnection backoff between tries. A whole number, at least 1.
 	 *
 	 * @returns A promise that resolves to the WebSocket instance when the connection is established.
 	 */
-	public async connect(url: URL | string, attempts: number = 1): Promise<WebSocket> {
+	public async connect(url: URL | string | readonly (URL | string)[], attempts: number = 1): Promise<WebSocket> {
 		if (!Number.isInteger(attempts) || attempts < 1) {
 			throw new RangeError(`Connection attempts must be a whole number of at least 1, got ${attempts}`);
+		}
+
+		// A trailing slash would double up against the route, which starts with one.
+		const baseURLs = (Array.isArray(url) ? url : [url]).map((each: URL | string) => (each instanceof URL ? each.toString() : each).replace(/\/+$/, ""));
+
+		if (baseURLs.length === 0) {
+			throw new RangeError("Connect needs at least one server URL");
 		}
 
 		const attempt = this.attempt + 1; // Bump the attempt before closing, so a connect still closing the last socket knows it was overtaken.
@@ -150,37 +157,48 @@ export class NetworkSystem<
 
 		this.reconnecting = reconnecting;
 
-		// A trailing slash would double up against the route, which starts with one.
-		const baseURL = (this.baseURL = (url instanceof URL ? url.toString() : url).replace(/\/+$/, ""));
+		const tries = baseURLs.length * attempts;
 
-		// http -> ws, https -> wss. Anchored so a host containing "http" is left alone.
-		const socketURL = baseURL.replace(/^http/, "ws") + SOCKET_ROUTE;
+		for (let tried = 0; ; tried++) {
+			const baseURL = (this.baseURL = baseURLs[Math.floor(tried / attempts)]!);
+			const retry = tried % attempts;
 
-		for (let failures = 0; ; failures++) {
-			this.connectRetriesLeft = attempts - 1 - failures;
+			this.connectRetriesLeft = tries - 1 - tried;
 
 			try {
-				return await this.setupWebSocket(socketURL);
+				// http -> ws, https -> wss. Anchored so a host containing "http" is left alone.
+				return await this.setupWebSocket(baseURL.replace(/^http/, "ws") + SOCKET_ROUTE);
 			} catch (err) {
 				if (attempt !== this.attempt) {
 					throw new Error("Connection superseded by a later connect or disconnect");
 				}
 
-				if (failures + 1 >= attempts) {
+				if (tried + 1 >= tries) {
 					throw err;
 				}
 
-				const delay = this.retryDelay(failures);
+				const reason = err instanceof Error ? err.message : err;
 
-				warn("Network", `Connection failed, attempt ${failures + 2} of ${attempts} in ${Math.round(delay)} ms`, err instanceof Error ? err.message : err);
+				if (retry + 1 < attempts) {
+					const delay = this.retryDelay(retry);
 
-				await wait(delay);
+					warn("Network", `Connection to ${baseURL} failed, attempt ${retry + 2} of ${attempts} in ${Math.round(delay)} ms`, reason);
 
-				if (attempt !== this.attempt) {
-					throw new Error("Connection superseded by a later connect or disconnect");
+					await wait(delay);
+
+					if (attempt !== this.attempt) {
+						throw new Error("Connection superseded by a later connect or disconnect");
+					}
+				} else {
+					warn("Network", `Connection to ${baseURL} failed, trying ${baseURLs[Math.floor(tried / attempts) + 1]}`, reason);
 				}
 			}
 		}
+	}
+
+	/** Base URL of the server the last connect reached or is trying, as it was given (without a trailing slash). */
+	public get url(): string | undefined {
+		return this.baseURL;
 	}
 
 	/**

@@ -47,6 +47,10 @@ export class NetworkSystem extends EventEmitter {
         if (!Number.isInteger(attempts) || attempts < 1) {
             throw new RangeError(`Connection attempts must be a whole number of at least 1, got ${attempts}`);
         }
+        const baseURLs = (Array.isArray(url) ? url : [url]).map((each) => (each instanceof URL ? each.toString() : each).replace(/\/+$/, ""));
+        if (baseURLs.length === 0) {
+            throw new RangeError("Connect needs at least one server URL");
+        }
         const attempt = this.attempt + 1;
         const reconnecting = this.reconnecting;
         await this.disconnect();
@@ -54,28 +58,38 @@ export class NetworkSystem extends EventEmitter {
             throw new Error("Connection superseded by a later connect or disconnect");
         }
         this.reconnecting = reconnecting;
-        const baseURL = (this.baseURL = (url instanceof URL ? url.toString() : url).replace(/\/+$/, ""));
-        const socketURL = baseURL.replace(/^http/, "ws") + SOCKET_ROUTE;
-        for (let failures = 0;; failures++) {
-            this.connectRetriesLeft = attempts - 1 - failures;
+        const tries = baseURLs.length * attempts;
+        for (let tried = 0;; tried++) {
+            const baseURL = (this.baseURL = baseURLs[Math.floor(tried / attempts)]);
+            const retry = tried % attempts;
+            this.connectRetriesLeft = tries - 1 - tried;
             try {
-                return await this.setupWebSocket(socketURL);
+                return await this.setupWebSocket(baseURL.replace(/^http/, "ws") + SOCKET_ROUTE);
             }
             catch (err) {
                 if (attempt !== this.attempt) {
                     throw new Error("Connection superseded by a later connect or disconnect");
                 }
-                if (failures + 1 >= attempts) {
+                if (tried + 1 >= tries) {
                     throw err;
                 }
-                const delay = this.retryDelay(failures);
-                warn("Network", `Connection failed, attempt ${failures + 2} of ${attempts} in ${Math.round(delay)} ms`, err instanceof Error ? err.message : err);
-                await wait(delay);
-                if (attempt !== this.attempt) {
-                    throw new Error("Connection superseded by a later connect or disconnect");
+                const reason = err instanceof Error ? err.message : err;
+                if (retry + 1 < attempts) {
+                    const delay = this.retryDelay(retry);
+                    warn("Network", `Connection to ${baseURL} failed, attempt ${retry + 2} of ${attempts} in ${Math.round(delay)} ms`, reason);
+                    await wait(delay);
+                    if (attempt !== this.attempt) {
+                        throw new Error("Connection superseded by a later connect or disconnect");
+                    }
+                }
+                else {
+                    warn("Network", `Connection to ${baseURL} failed, trying ${baseURLs[Math.floor(tried / attempts) + 1]}`, reason);
                 }
             }
         }
+    }
+    get url() {
+        return this.baseURL;
     }
     async send(event, ...[data]) {
         if (this.readyState === NetworkState.CONNECTING) {

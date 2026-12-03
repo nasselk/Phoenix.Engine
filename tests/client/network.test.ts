@@ -77,6 +77,29 @@ describe("NetworkSystem", () => {
 		expect(await disconnected).toBe(2);
 	}, 10_000);
 
+	test("connect tries each server in order, keeping the first that opens, and only reports giving up on the last", async () => {
+		const down = serve(Infinity);
+		const downServer = server!;
+		const up = serve();
+		const network = client();
+		const events: string[] = [];
+
+		network.on("connection", () => events.push("connection"));
+		network.on("disconnection", () => events.push("disconnection"));
+
+		await network.connect([down.url, up.url], 2);
+
+		expect(down.tries.refused).toBe(2);
+		expect(network.url).toBe(up.url);
+		expect(events).toEqual(["connection"]);
+
+		await downServer.stop(true);
+	}, 10_000);
+
+	test("connect needs at least one server", async () => {
+		expect(client().connect([])).rejects.toThrow(RangeError);
+	});
+
 	test("a disconnect stops a connect still trying, and the latest of two connects wins", async () => {
 		const refusing = serve(Infinity);
 		const network = client();

@@ -454,7 +454,7 @@ export const defaults = store.defaults;
 
 ### Servers
 
-A game lists its servers by mode and region (`Servers`), each with a `url` and a `countryCode`. `closestServer(listServers(servers), await getCountryCode(hostedOnCloudflare))` picks the nearest to the player, from the country Cloudflare reports. Joining a room by code with several servers, `findRoomServer(servers, code)` asks every server's `GET /rooms/:code` at once and answers with the first that has it, so no server ever has to list its rooms.
+A game lists its servers by mode and region (`Servers`), each with a `url` and a `countryCode`. `closestServer(listServers(servers), await getCountryCode(hostedOnCloudflare))` picks the nearest to the player, from the country Cloudflare reports. `rankServers` orders them all, the player's country first, so `engine.network.connect(rankServers(list, country).map(({ url }) => url))` falls back to the next server when one is down or full (a full server refuses before the socket opens); `engine.network.url` says which one it reached. Joining a room by code with several servers, `findRoomServer(servers, code)` asks every server's `GET /rooms/:code` at once and answers with the first that has it, so no server ever has to list its rooms.
 
 ### Languages
 

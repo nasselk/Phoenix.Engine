@@ -13,6 +13,7 @@ export type Servers = {
 };
 export declare function listServers(servers: Servers): Server[];
 export declare function getCountryCode(cloudflareHosted?: boolean): Promise<CountryCode | undefined>;
+export declare function rankServers(servers: readonly Server[], country?: CountryCode): Server[];
 export declare function closestServer(servers: readonly Server[], country?: CountryCode): Server | undefined;
 export declare function findRoomServer(servers: readonly Server[], code: string): Promise<Server | undefined>;
 //# sourceMappingURL=servers.d.ts.map

@@ -7,7 +7,7 @@ export { InputSystem } from "./controls/InputSystem";
 export { Engine } from "./engine";
 export { GameLoop } from "./GameLoop";
 export { NetworkState, NetworkSystem } from "./networking/NetworkSystem";
-export { closestServer, findRoomServer, getCountryCode, listServers } from "./networking/servers";
+export { closestServer, findRoomServer, getCountryCode, listServers, rankServers } from "./networking/servers";
 export { Camera } from "./rendering/Camera";
 export { EditorView } from "./rendering/lib/editor/EditorView";
 export { RenderSystem, RenderSystemState } from "./rendering/RenderSystem";

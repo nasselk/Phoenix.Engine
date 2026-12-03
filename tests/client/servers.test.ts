@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { closestServer, findRoomServer, getCountryCode, listServers, type Server } from "../../client/src/networking/servers";
+import { closestServer, findRoomServer, getCountryCode, listServers, rankServers, type Server } from "../../client/src/networking/servers";
 
 const paris: Server = { id: "eu", name: "Paris", url: "https://eu.example", countryCode: "FR" };
 const virginia: Server = { id: "us", name: "Virginia", url: "https://us.example", countryCode: "US" };
@@ -10,6 +10,23 @@ afterEach(() => mock.restore());
 describe("listServers", () => {
 	test("flattens every mode and region into one list", () => {
 		expect(listServers({ duel: { eu: [paris], us: [virginia] }, team: { asia: [tokyo] } })).toEqual([paris, virginia, tokyo]);
+	});
+});
+
+describe("rankServers", () => {
+	test("puts the player's country first, then the others by distance, then servers with no country", () => {
+		const lyon: Server = { id: "eu2", name: "Lyon", url: "https://eu2.example", countryCode: "FR" };
+		const unplaced: Server = { id: "x", name: "Unplaced", url: "https://x.example" };
+
+		expect(rankServers([unplaced, tokyo, virginia, paris, lyon], "FR")).toEqual([paris, lyon, virginia, tokyo, unplaced]);
+		expect(rankServers([tokyo, virginia, paris], "DE")).toEqual([paris, virginia, tokyo]);
+	});
+
+	test("keeps the servers' own order when the player's country is unknown", () => {
+		const servers = [virginia, paris, tokyo];
+
+		expect(rankServers(servers)).toEqual(servers);
+		expect(rankServers(servers)).not.toBe(servers);
 	});
 });
 

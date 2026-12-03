@@ -31,7 +31,7 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 | Player text (names, chat)                                                                                 | `normalizeText`, `validateText`, `censorText`, `format`                                                                                          |
 | Saved settings                                                                                            | `createSettings` from `phoenix.engine/settings.svelte` (reactive, saves itself); `SettingsStorage`; `storage`                           |
 | Text in several languages                                                                                 | `Languages` (loaded when picked, falling back to the base language), `format`                                                          |
-| Which game server to connect to, which one has a room                                                     | `closestServer`, `getCountryCode`, `findRoomServer`, `listServers`                                                                     |
+| Which game server to connect to, which one has a room                                                     | `rankServers`, `closestServer`, `getCountryCode`, `findRoomServer`, `listServers`                                                                   |
 | Phone or desktop                                                                                          | `engine.isMobile`, `isMobileDevice()`                                                                                                  |
 | Debug overlay (grid, FPS, ping, free camera, wireframe)                                                   | `new EditorView(engine)`                                                                                                               |
 
@@ -121,9 +121,11 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse)…
 │
 ├─ network: NetworkSystem<In, Out, …>
-│  ├─ connect(url, attempts = 1)             tries that many times (a whole number ≥ 1, else RangeError), with the
-│  │                                         reconnection backoff between tries; rejects "superseded" when a later
-│  │                                         connect or disconnect overtakes it
+│  ├─ connect(url | urls[], attempts = 1)    tries each server that many times (a whole number ≥ 1, else RangeError),
+│  │                                         in order, with the reconnection backoff between tries; keeps the first
+│  │                                         that opens; only the last failure reports a disconnection; rejects
+│  │                                         "superseded" when a later connect or disconnect overtakes it
+│  ├─ url                                    base URL of the server reached (or being tried)
 │  ├─ disconnect(code?, reason?)             also stops a connect still trying
 │  │                                         reconnects by itself, as a new socket, when a connection closes with 1001,
 │  │                                         1006, 1011, 1012 or 1013, up to 10 retries in a row; any other close (the
@@ -219,6 +221,9 @@ Server { id, name, url, countryCode? }, Servers { [mode]: { [region]: Server[] }
 listServers(servers) → Server[]              every mode and region in one list
 getCountryCode(cloudflareHosted = false)     → the player's CountryCode from Cloudflare's /cdn-cgi/trace (the page's own when
                                              hosted on Cloudflare, cloudflare.com's otherwise), undefined when it cannot tell
+rankServers(servers, country?)               → every server, the player's country first, then by distance (great-circle),
+                                             then those with no countryCode; their own order when the country is unknown.
+                                             Pass the URLs to network.connect to fall back to the next when one refuses
 closestServer(servers, country?)             → the server whose country is nearest (great-circle), skipping servers with no
                                              countryCode; the first when the country is unknown
 findRoomServer(servers, code)                → the server answering GET /rooms/:code, asking all at once; undefined when none has it

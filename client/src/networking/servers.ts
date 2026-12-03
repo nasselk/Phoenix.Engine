@@ -46,27 +46,26 @@ function distance([lat1, lon1]: readonly number[], [lat2, lon2]: readonly number
 	return 12742 * Math.asin(Math.sqrt(a));
 }
 
+/**
+ * Every server, nearest the player's country first: those in that country, then the others by distance, then those
+ * with no country. Servers as near as each other keep their order. In their own order when the player's country is unknown.
+ */
+export function rankServers(servers: readonly Server[], country?: CountryCode): Server[] {
+	if (country === undefined) {
+		return [...servers];
+	}
+
+	const away = (server: Server) => (server.countryCode === undefined ? Infinity : distance(countries[country], countries[server.countryCode]));
+
+	return servers
+		.map((server) => ({ server, away: away(server) }))
+		.sort((a, b) => a.away - b.away)
+		.map(({ server }) => server);
+}
+
 /** The server whose country is nearest the player's; the first one when either is unknown. */
 export function closestServer(servers: readonly Server[], country?: CountryCode): Server | undefined {
-	if (country === undefined) {
-		return servers[0];
-	}
-
-	let closest = servers[0];
-	let shortest = Infinity;
-
-	for (const server of servers) {
-		if (server.countryCode !== undefined) {
-			const away = distance(countries[country], countries[server.countryCode]);
-
-			if (away < shortest) {
-				closest = server;
-				shortest = away;
-			}
-		}
-	}
-
-	return closest;
+	return rankServers(servers, country)[0];
 }
 
 /**

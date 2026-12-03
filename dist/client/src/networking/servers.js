@@ -18,22 +18,18 @@ function distance([lat1, lon1], [lat2, lon2]) {
     const a = 0.5 - Math.cos((lat2 - lat1) * radians) / 2 + (Math.cos(lat1 * radians) * Math.cos(lat2 * radians) * (1 - Math.cos((lon2 - lon1) * radians))) / 2;
     return 12742 * Math.asin(Math.sqrt(a));
 }
-export function closestServer(servers, country) {
+export function rankServers(servers, country) {
     if (country === undefined) {
-        return servers[0];
+        return [...servers];
     }
-    let closest = servers[0];
-    let shortest = Infinity;
-    for (const server of servers) {
-        if (server.countryCode !== undefined) {
-            const away = distance(countries[country], countries[server.countryCode]);
-            if (away < shortest) {
-                closest = server;
-                shortest = away;
-            }
-        }
-    }
-    return closest;
+    const away = (server) => (server.countryCode === undefined ? Infinity : distance(countries[country], countries[server.countryCode]));
+    return servers
+        .map((server) => ({ server, away: away(server) }))
+        .sort((a, b) => a.away - b.away)
+        .map(({ server }) => server);
+}
+export function closestServer(servers, country) {
+    return rankServers(servers, country)[0];
 }
 export async function findRoomServer(servers, code) {
     const asks = servers.map(async (server) => {

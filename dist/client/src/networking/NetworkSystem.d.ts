@@ -54,7 +54,8 @@ export declare class NetworkSystem<const In extends readonly string[] = [], cons
     private readonly state;
     readonly stats: NetworkStats;
     constructor(options?: NetworkSystemOptions<In, Out, InSchemas, OutSchemas>);
-    connect(url: URL | string, attempts?: number): Promise<WebSocket>;
+    connect(url: URL | string | readonly (URL | string)[], attempts?: number): Promise<WebSocket>;
+    get url(): string | undefined;
     send<K extends OutboundEvent<C>>(event: K, ...[data]: SendPayload<C, K>): Promise<this>;
     disconnect(code?: number, reason?: string): Promise<this>;
     private setupWebSocket;
