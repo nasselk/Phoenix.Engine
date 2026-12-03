@@ -477,8 +477,12 @@ Types from the components' modules: `GridPosition`, `GridDirection`, `GridLayout
 ## `phoenix` (command, run from the game's root)
 
 ```
+phoenix setup                server/env/.env from server/env/.env.template (kept when it exists), and server/ssl
+phoenix dev [--port <n>] [--client-port <n>] [--no-open]
+                             game server (bun --watch, from the root) and client (vite in client/) together;
+                             --port also points the client at it; --client-port runs beside another dev server
 phoenix deploy               version prompt, tag, deploy branch moved to main, servers restarted (README → Deploying)
 phoenix init-server <host>   prepare a host from scripts/servers.json (server_init.sh over SSH); no host: list them
 ```
 
-Reads the game's scripts/servers.json, .keys/github.json, shared/config.json and package.json.
+Expects the template's layout: client/, server/src/index.ts, server/env/, scripts/servers.json, .keys/github.json, shared/config.json and package.json.

@@ -1,9 +1,16 @@
 #!/usr/bin/env bun
 import { deploy } from "./deploy";
+import { dev, parseDevOptions } from "./dev";
 import { initServer } from "./init-server";
+import { setup } from "./setup";
 
-const HELP = `phoenix: deploy a Phoenix Engine game. Run it from the game's root folder.
+const HELP = `phoenix: develop and deploy a Phoenix Engine game. Run it from the game's root folder.
 
+  phoenix setup                server/env/.env from its template (kept if it exists), and server/ssl
+  phoenix dev                  game server (watched) and client together; either stopping stops both
+      --port <n>               the game server's port, and the client pointed at it
+      --client-port <n>        Vite's port, beside any other dev server of the game
+      --no-open                leave the browser closed
   phoenix deploy               bump the version, tag it, move the deploy branch, restart its servers
   phoenix init-server <host>   prepare a fresh Ubuntu server from scripts/servers.json for deploys
   phoenix init-server          list the hosts in scripts/servers.json
@@ -13,6 +20,12 @@ const [command, ...args] = process.argv.slice(2);
 
 try {
 	switch (command) {
+		case "setup":
+			setup();
+			break;
+		case "dev":
+			process.exitCode = await dev(parseDevOptions(args));
+			break;
 		case "deploy":
 			await deploy();
 			break;
