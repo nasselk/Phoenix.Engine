@@ -12,7 +12,7 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 | A sound made in code (blip, chime, siren, splash)                                                         | `engine.audio.soundBuilder.tone(…).save("name")`, then `engine.audio.play("name")`                                                     |
 | A material or geometry shared by many meshes                                                              | `engine.assets.cache.getOrCreate("material", "id", () => new …)`                                                                       |
 | A model, texture or sound file                                                                            | `engine.assets.load(kind, id, url)` / `loadAll(manifest)`, then `get` or `instance(id)`                                                |
-| Many static meshes drawn cheaply                                                                          | `engine.renderer.batcher.batch(root)`                                                                                                  |
+| Many static meshes drawn cheaply                                                                          | `engine.renderer.batcher.batch(root, { tints, budget })`                                                                               |
 | Text in the 3D scene, a name tag                                                                          | `new Text("…", { billboard: true })` from `phoenix.engine/text`                                                                        |
 | Something touching something (kill brick, checkpoint, coin, pad)                                          | override `onTouch(other)` / `onTouchEnd(other)` on the server entity; a zone is a collider with `setSensor(true)`                      |
 | A player acting on one thing (grab, buy, hit)                                                             | send the entity's `id`; the server checks it with `room.get(id, Kind)`. Never let each side pick the target                            |
@@ -60,8 +60,12 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  │  ├─ download(name)                      saves a .png
 │  │  └─ resize(size) / resize(w, h), clear(), width, height
 │  ├─ batcher: Batcher
-│  │  ├─ batch(root) → BatchedMesh[]         static meshes under root → one BatchedMesh per material, in place
+│  │  ├─ batch(root, BatchOptions?) → BatchedMesh[]   static meshes under root → one BatchedMesh per material, in place
 │  │  │                                      skips sprites, Text, invisible, userData.batch = false
+│  │  │                                      tints: materials alike but for their color share a batch, each instance in its
+│  │  │                                      own colour (a patched shader finds it in vColor, not diffuse)
+│  │  │                                      budget: most triangles a batch holds; more is halved across its longest side
+│  │  │                                      until it fits, so pieces off screen are skipped (0, the default: whole)
 │  │  └─ release(root)                       frees and forgets the batches made under root (scenery taken down)
 │  ├─ internals: three.WebGLRenderer | WebGPURenderer   renderer: "WebGPU" loads three/webgpu (falls back to WebGL 2 without WebGPU);
 │  │                                         it draws built-in materials only: no ShaderMaterial, onBeforeCompile or Text (troika)
@@ -174,7 +178,7 @@ Entity<C>                                    abstract
    └─ MovingEntity<C>                        same as PositionEntity on the client
 ```
 
-Also exported: `CameraOptions`, `CameraTarget`, `EditorView`, `EditorViewOptions`, `EditorAxis`, `RenderSystem`, `RenderSystemState`, `RenderSystemOptions`, `AssetManager`, `AssetCache`, `AssetKind`, `AssetKinds`, `AssetLoader`, `AssetManagerOptions`, `AssetManifest`, `AssetSource`, `AssetSources`, `SoundSource`, `AudioSystem`, `AudioOptions`, `SoundBuilder`, `SoundLayer`, `encodeWav(pcm)` → WAV bytes, `PCMSource`, `InputSystem`, `InputSystemOptions`, `ActionCallback`, `NetworkSystem`, `NetworkSystemOptions`, `NetworkState`, `NetworkStats`, `NetworkChannelStats`, `GameLoop`, `GameLoopParams`, `LoopStats`, `ClientWorldOptions`, `PositionEntityOptions` (`x y z pitch yaw roll`), `MovingEntityOptions`, `EngineOptions`, and:
+Also exported: `CameraOptions`, `CameraTarget`, `EditorView`, `EditorViewOptions`, `EditorAxis`, `RenderSystem`, `RenderSystemState`, `RenderSystemOptions`, `BatchOptions`, `AssetManager`, `AssetCache`, `AssetKind`, `AssetKinds`, `AssetLoader`, `AssetManagerOptions`, `AssetManifest`, `AssetSource`, `AssetSources`, `SoundSource`, `AudioSystem`, `AudioOptions`, `SoundBuilder`, `SoundLayer`, `encodeWav(pcm)` → WAV bytes, `PCMSource`, `InputSystem`, `InputSystemOptions`, `ActionCallback`, `NetworkSystem`, `NetworkSystemOptions`, `NetworkState`, `NetworkStats`, `NetworkChannelStats`, `GameLoop`, `GameLoopParams`, `LoopStats`, `ClientWorldOptions`, `PositionEntityOptions` (`x y z pitch yaw roll`), `MovingEntityOptions`, `EngineOptions`, and:
 
 ```
 Camera extends three.PerspectiveCamera       new Camera(options?); the one camera, the game's and the editor's

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { BatchedMesh, BoxGeometry, BufferAttribute, Group, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Sprite, Vector3 } from "three";
-import { Batcher } from "../../client/src/rendering/lib/Batcher";
+import { BatchedMesh, BoxGeometry, BufferAttribute, Color, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Sprite, Vector3 } from "three";
+import { Batcher, type BatchOptions } from "../../client/src/rendering/lib/Batcher";
 
-function batch(root: Object3D): BatchedMesh[] {
-	return new Batcher().batch(root);
+function batch(root: Object3D, options?: BatchOptions): BatchedMesh[] {
+	return new Batcher().batch(root, options);
 }
 
 function batchesIn(root: Object3D): BatchedMesh[] {
@@ -133,6 +133,103 @@ describe("Batcher", () => {
 
 		expect(batches).toHaveLength(2);
 		expect(batches.map((batched) => batched.castShadow).sort()).toEqual([false, true]);
+	});
+
+	test("with tints, materials alike but for their colour share one batch, drawn in white with each instance in its own colour", () => {
+		const root = new Group();
+		const box = new BoxGeometry();
+		const red = new MeshLambertMaterial({ color: 0xff0000 });
+		const blue = new MeshLambertMaterial({ color: 0x0000ff });
+
+		root.add(new Mesh(box, red), new Mesh(box, blue), new Mesh(box, red));
+
+		const [batched, ...rest] = batch(root, { tints: true });
+		const color = new Color();
+
+		expect(rest).toHaveLength(0);
+		expect(batched!.instanceCount).toBe(3);
+		expect((batched!.material as MeshLambertMaterial).color.getHex()).toBe(0xffffff);
+		expect(red.color.getHex()).toBe(0xff0000);
+		expect([0, 1, 2].map((id) => batched!.getColorAt(id, color).getHex())).toEqual([0xff0000, 0x0000ff, 0xff0000]);
+	});
+
+	test("with tints, materials that differ in more than their colour keep batches of their own", () => {
+		const root = new Group();
+		const box = new BoxGeometry();
+
+		root.add(new Mesh(box, new MeshLambertMaterial({ color: 0xff0000 })), new Mesh(box, new MeshLambertMaterial({ color: 0x0000ff, emissive: 0x0000ff })), new Mesh(box, new MeshBasicMaterial({ color: 0x00ff00 })));
+
+		expect(batch(root, { tints: true })).toHaveLength(3);
+	});
+
+	test("with tints, a shared batch's material keeps the defines and shader patch of the materials it stands for, and is freed with it", () => {
+		const root = new Group();
+		const box = new BoxGeometry();
+		const patch = (): void => {};
+		const tinted = [0xff0000, 0x00ff00].map((color) => {
+			const material = new MeshLambertMaterial({ color });
+
+			material.defines = { STONE: "" };
+			material.onBeforeCompile = patch;
+			material.customProgramCacheKey = () => "stone";
+
+			return material;
+		});
+
+		root.add(...tinted.map((material) => new Mesh(box, material)));
+
+		const batcher = new Batcher();
+		const [batched] = batcher.batch(root, { tints: true });
+		const material = batched!.material as MeshLambertMaterial;
+		let disposed = false;
+
+		material.addEventListener("dispose", () => {
+			disposed = true;
+		});
+
+		expect(material.defines).toEqual({ STONE: "" });
+		expect(material.onBeforeCompile).toBe(patch);
+		expect(material.customProgramCacheKey()).toBe("stone");
+
+		batcher.release(root);
+
+		expect(disposed).toBe(true);
+	});
+
+	test("with a budget, a batch is cut across its longest side into pieces of at most that many triangles", () => {
+		const root = new Group();
+		const box = new BoxGeometry();
+		const material = new MeshBasicMaterial();
+
+		for (let i = 0; i < 8; i++) {
+			const crate = new Mesh(box, material);
+
+			crate.position.set(i * 10, 0, (i % 2) * 3);
+			root.add(crate);
+		}
+
+		const batches = batch(root, { budget: 24 });
+		const matrix = new Matrix4();
+		const spans = batches.map((batched) => {
+			const xs = Array.from({ length: batched.instanceCount }, (_, id) => new Vector3().setFromMatrixPosition(batched.getMatrixAt(id, matrix)).x);
+
+			return [Math.min(...xs), Math.max(...xs)];
+		});
+
+		expect(batches).toHaveLength(4);
+		expect(batches.every((batched) => batched.instanceCount === 2)).toBe(true);
+		expect(spans.every(([min, max]) => max! - min! === 10)).toBe(true);
+	});
+
+	test("with a budget, a batch within it stays whole", () => {
+		const root = new Group();
+		const material = new MeshBasicMaterial();
+
+		for (let i = 0; i < 8; i++) {
+			root.add(new Mesh(new BoxGeometry(), material));
+		}
+
+		expect(batch(root, { budget: 1000 })).toHaveLength(1);
 	});
 
 	test("destroying the batcher frees and removes every batch it made, across roots", () => {

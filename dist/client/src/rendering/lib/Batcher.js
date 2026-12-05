@@ -1,9 +1,11 @@
-import { BatchedMesh, BufferAttribute, BufferGeometry, Matrix4, Mesh, Object3D } from "three";
+import { BatchedMesh, BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, Object3D, Vector3 } from "three";
 export class Batcher {
     constructor() {
         this.batches = new Map();
+        this.owned = new Map();
     }
-    batch(root) {
+    batch(root, options = {}) {
+        const { tints = false, budget = 0 } = options;
         root.updateMatrixWorld(true);
         const toRoot = new Matrix4().copy(root.matrixWorld).invert();
         const meshes = [];
@@ -13,6 +15,7 @@ export class Batcher {
             }
         });
         const buckets = new Map();
+        const looks = new Map();
         const slices = new Map();
         for (const mesh of meshes) {
             const geometry = mesh.geometry;
@@ -38,39 +41,61 @@ export class Batcher {
                 pieces.push({ material: materials, geometry, geometryKey: geometry.uuid });
             }
             for (const piece of pieces) {
-                const key = `${piece.material.uuid}|${mesh.castShadow}|${mesh.receiveShadow}|${Batcher.layout(piece.geometry)}`;
+                let look = looks.get(piece.material);
+                if (look === undefined) {
+                    look = tints ? Batcher.look(piece.material) : piece.material.uuid;
+                    looks.set(piece.material, look);
+                }
+                const key = `${look}|${mesh.castShadow}|${mesh.receiveShadow}|${Batcher.layout(piece.geometry)}`;
                 let bucket = buckets.get(key);
                 if (bucket === undefined) {
                     bucket = { material: piece.material, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, parts: [] };
                     buckets.set(key, bucket);
                 }
-                bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix });
+                bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
             }
         }
         const batches = [];
-        for (const { material, castShadow, receiveShadow, parts } of buckets.values()) {
-            const unique = new Map();
-            for (const { geometryKey, geometry } of parts) {
-                unique.set(geometryKey, geometry);
+        for (const { material, castShadow, receiveShadow, parts: all } of buckets.values()) {
+            const tinted = all.some((part) => part.material !== material);
+            let drawn = material;
+            if (tinted) {
+                const white = material.clone();
+                white.color.set(0xffffff);
+                white.defines = { ...material.defines };
+                white.onBeforeCompile = material.onBeforeCompile;
+                white.customProgramCacheKey = material.customProgramCacheKey;
+                drawn = white;
+                this.owned.set(root, [...(this.owned.get(root) ?? []), white]);
             }
-            let vertices = 0;
-            let indices = 0;
-            for (const geometry of unique.values()) {
-                vertices += geometry.getAttribute("position").count;
-                indices += geometry.index?.count ?? 0;
+            for (const parts of Batcher.split(all, budget)) {
+                const unique = new Map();
+                for (const { geometryKey, geometry } of parts) {
+                    unique.set(geometryKey, geometry);
+                }
+                let vertices = 0;
+                let indices = 0;
+                for (const geometry of unique.values()) {
+                    vertices += geometry.getAttribute("position").count;
+                    indices += geometry.index?.count ?? 0;
+                }
+                const batched = new BatchedMesh(parts.length, vertices, indices, drawn);
+                const ids = new Map();
+                for (const [geometryKey, geometry] of unique) {
+                    ids.set(geometryKey, batched.addGeometry(geometry));
+                }
+                for (const part of parts) {
+                    const id = batched.addInstance(ids.get(part.geometryKey));
+                    batched.setMatrixAt(id, part.matrix);
+                    if (tinted) {
+                        batched.setColorAt(id, part.material.color);
+                    }
+                }
+                batched.castShadow = castShadow;
+                batched.receiveShadow = receiveShadow;
+                root.add(batched);
+                batches.push(batched);
             }
-            const batched = new BatchedMesh(parts.length, vertices, indices, material);
-            const ids = new Map();
-            for (const [geometryKey, geometry] of unique) {
-                ids.set(geometryKey, batched.addGeometry(geometry));
-            }
-            for (const { geometryKey, matrix } of parts) {
-                batched.setMatrixAt(batched.addInstance(ids.get(geometryKey)), matrix);
-            }
-            batched.castShadow = castShadow;
-            batched.receiveShadow = receiveShadow;
-            root.add(batched);
-            batches.push(batched);
         }
         for (const geometry of slices.values()) {
             geometry.dispose();
@@ -109,11 +134,84 @@ export class Batcher {
             batched.dispose();
         }
         this.batches.delete(root);
+        for (const material of this.owned.get(root) ?? []) {
+            material.dispose();
+        }
+        this.owned.delete(root);
     }
     destroy() {
         for (const root of [...this.batches.keys()]) {
             this.release(root);
         }
+    }
+    static split(parts, budget) {
+        const items = parts.map((part) => {
+            if (part.geometry.boundingSphere === null) {
+                part.geometry.computeBoundingSphere();
+            }
+            const geometry = part.geometry;
+            const triangles = (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+            return { part, triangles, middle: geometry.boundingSphere.center.clone().applyMatrix4(part.matrix) };
+        });
+        const pieces = [];
+        const cut = (piece) => {
+            const triangles = piece.reduce((sum, item) => sum + item.triangles, 0);
+            if (budget <= 0 || triangles <= budget || piece.length < 2) {
+                pieces.push(piece.map((item) => item.part));
+                return;
+            }
+            const min = new Vector3(Infinity, Infinity, Infinity);
+            const max = new Vector3(-Infinity, -Infinity, -Infinity);
+            for (const { middle } of piece) {
+                min.min(middle);
+                max.max(middle);
+            }
+            const size = max.sub(min);
+            const axis = size.x >= size.y && size.x >= size.z ? "x" : size.y >= size.z ? "y" : "z";
+            piece.sort((a, b) => a.middle[axis] - b.middle[axis]);
+            let half = 0;
+            let at = 0;
+            while (at < piece.length - 1 && half + piece[at].triangles <= triangles / 2) {
+                half += piece[at].triangles;
+                at++;
+            }
+            at = Math.min(Math.max(at, 1), piece.length - 1);
+            cut(piece.slice(0, at));
+            cut(piece.slice(at));
+        };
+        cut(items);
+        return pieces;
+    }
+    static look(material) {
+        if (!(material.color instanceof Color)) {
+            return material.uuid;
+        }
+        const parts = [material.type, material.customProgramCacheKey()];
+        for (const [name, value] of Object.entries(material)) {
+            if (name === "uuid" || name === "id" || name === "name" || name === "color" || name === "version" || name === "_listeners" || typeof value === "function") {
+                continue;
+            }
+            parts.push(`${name}=${Batcher.describe(value)}`);
+        }
+        return parts.join(";");
+    }
+    static describe(value) {
+        if (value === null || typeof value !== "object") {
+            return String(value);
+        }
+        if (value instanceof Color) {
+            return value.getHexString();
+        }
+        if ("uuid" in value) {
+            return String(value.uuid);
+        }
+        if (Array.isArray(value)) {
+            return `[${value.map((item) => Batcher.describe(item)).join(",")}]`;
+        }
+        if ("toArray" in value && typeof value.toArray === "function") {
+            return `(${value.toArray().join(",")})`;
+        }
+        return JSON.stringify(value);
     }
     static layout(geometry) {
         const attributes = Object.keys(geometry.attributes)

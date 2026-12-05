@@ -1,9 +1,23 @@
-import { BatchedMesh, BufferAttribute, BufferGeometry, type Material, Matrix4, Mesh, Object3D } from "three";
+import { BatchedMesh, BufferAttribute, BufferGeometry, Color, type Material, Matrix4, Mesh, Object3D, Vector3 } from "three";
+
+export type BatchOptions = {
+	/**
+	 * Whether materials alike but for their `color` share a batch, drawn in white with each instance in its own colour. A shader
+	 * patched in with `onBeforeCompile` then finds the colour in `vColor`, not in `diffuse`. Off by default.
+	 */
+	readonly tints?: boolean;
+	/**
+	 * Most triangles one batch draws: a batch holding more is halved across its longest side, again and again, so a piece off
+	 * screen is skipped whole while light batches stay one draw. 0, the default, keeps each batch whole.
+	 */
+	readonly budget?: number;
+};
 
 type Part = {
 	readonly geometry: BufferGeometry;
 	readonly geometryKey: string;
 	readonly matrix: Matrix4;
+	readonly material: Material;
 };
 
 type Bucket = {
@@ -20,11 +34,15 @@ type Bucket = {
 export class Batcher {
 	/** Every batch made so far, by the root it was made under. */
 	private readonly batches = new Map<Object3D, BatchedMesh[]>();
+	/** The white materials it made for batches whose parts differ only by colour, by the root they were made under. */
+	private readonly owned = new Map<Object3D, Material[]>();
 
 	/**
 	 * Draws every plain mesh under `root` that never moves in a few calls: one `BatchedMesh` per material,
 	 * shadow setting and geometry layout, added to `root`. Each distinct geometry is stored once and every
 	 * mesh using it becomes an instance, which keeps its own culling, visibility and raycast hit.
+	 * `options.tints` puts materials alike but for their colour in one batch, and `options.budget` cuts a
+	 * batch into pieces of at most that many triangles, so pieces off screen are not drawn.
 	 *
 	 * In place: the batched meshes leave the scene, and everything else stays where it was — sprites,
 	 * text, invisible objects, other kinds of mesh, and anything with `userData.batch = false`. A batched
@@ -35,7 +53,9 @@ export class Batcher {
 	 *
 	 * @returns The batches it made.
 	 */
-	public batch(root: Object3D): BatchedMesh[] {
+	public batch(root: Object3D, options: BatchOptions = {}): BatchedMesh[] {
+		const { tints = false, budget = 0 } = options;
+
 		root.updateMatrixWorld(true);
 
 		const toRoot = new Matrix4().copy(root.matrixWorld).invert();
@@ -48,6 +68,7 @@ export class Batcher {
 		});
 
 		const buckets = new Map<string, Bucket>();
+		const looks = new Map<Material, string>();
 		const slices = new Map<string, BufferGeometry>();
 
 		for (const mesh of meshes) {
@@ -79,7 +100,14 @@ export class Batcher {
 			}
 
 			for (const piece of pieces) {
-				const key = `${piece.material.uuid}|${mesh.castShadow}|${mesh.receiveShadow}|${Batcher.layout(piece.geometry)}`;
+				let look = looks.get(piece.material);
+
+				if (look === undefined) {
+					look = tints ? Batcher.look(piece.material) : piece.material.uuid;
+					looks.set(piece.material, look);
+				}
+
+				const key = `${look}|${mesh.castShadow}|${mesh.receiveShadow}|${Batcher.layout(piece.geometry)}`;
 				let bucket = buckets.get(key);
 
 				if (bucket === undefined) {
@@ -87,43 +115,65 @@ export class Batcher {
 					buckets.set(key, bucket);
 				}
 
-				bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix });
+				bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
 			}
 		}
 
 		const batches: BatchedMesh[] = [];
 
-		for (const { material, castShadow, receiveShadow, parts } of buckets.values()) {
-			const unique = new Map<string, BufferGeometry>();
+		for (const { material, castShadow, receiveShadow, parts: all } of buckets.values()) {
+			const tinted = all.some((part) => part.material !== material);
+			let drawn = material;
 
-			for (const { geometryKey, geometry } of parts) {
-				unique.set(geometryKey, geometry);
+			if (tinted) {
+				const white = material.clone() as Material & { color: Color };
+
+				white.color.set(0xffffff);
+				white.defines = { ...material.defines };
+				white.onBeforeCompile = material.onBeforeCompile;
+				white.customProgramCacheKey = material.customProgramCacheKey;
+				drawn = white;
+				this.owned.set(root, [...(this.owned.get(root) ?? []), white]);
 			}
 
-			let vertices = 0;
-			let indices = 0;
+			for (const parts of Batcher.split(all, budget)) {
+				const unique = new Map<string, BufferGeometry>();
 
-			for (const geometry of unique.values()) {
-				vertices += geometry.getAttribute("position").count;
-				indices += geometry.index?.count ?? 0;
+				for (const { geometryKey, geometry } of parts) {
+					unique.set(geometryKey, geometry);
+				}
+
+				let vertices = 0;
+				let indices = 0;
+
+				for (const geometry of unique.values()) {
+					vertices += geometry.getAttribute("position").count;
+					indices += geometry.index?.count ?? 0;
+				}
+
+				const batched = new BatchedMesh(parts.length, vertices, indices, drawn);
+				const ids = new Map<string, number>();
+
+				for (const [geometryKey, geometry] of unique) {
+					ids.set(geometryKey, batched.addGeometry(geometry));
+				}
+
+				for (const part of parts) {
+					const id = batched.addInstance(ids.get(part.geometryKey)!);
+
+					batched.setMatrixAt(id, part.matrix);
+
+					if (tinted) {
+						batched.setColorAt(id, (part.material as Material & { color: Color }).color);
+					}
+				}
+
+				batched.castShadow = castShadow;
+				batched.receiveShadow = receiveShadow;
+
+				root.add(batched);
+				batches.push(batched);
 			}
-
-			const batched = new BatchedMesh(parts.length, vertices, indices, material);
-			const ids = new Map<string, number>();
-
-			for (const [geometryKey, geometry] of unique) {
-				ids.set(geometryKey, batched.addGeometry(geometry));
-			}
-
-			for (const { geometryKey, matrix } of parts) {
-				batched.setMatrixAt(batched.addInstance(ids.get(geometryKey)!), matrix);
-			}
-
-			batched.castShadow = castShadow;
-			batched.receiveShadow = receiveShadow;
-
-			root.add(batched);
-			batches.push(batched);
 		}
 
 		for (const geometry of slices.values()) {
@@ -177,6 +227,12 @@ export class Batcher {
 		}
 
 		this.batches.delete(root);
+
+		for (const material of this.owned.get(root) ?? []) {
+			material.dispose();
+		}
+
+		this.owned.delete(root);
 	}
 
 	/** Frees every batch it made. The renderer calls it when it is destroyed. */
@@ -184,6 +240,101 @@ export class Batcher {
 		for (const root of [...this.batches.keys()]) {
 			this.release(root);
 		}
+	}
+
+	/** The parts in pieces of at most `budget` triangles (or one part), each cut from the last across its longest side where half its triangles lie on either side. */
+	private static split(parts: Part[], budget: number): Part[][] {
+		const items = parts.map((part) => {
+			if (part.geometry.boundingSphere === null) {
+				part.geometry.computeBoundingSphere();
+			}
+
+			const geometry = part.geometry;
+			const triangles = (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+
+			return { part, triangles, middle: geometry.boundingSphere!.center.clone().applyMatrix4(part.matrix) };
+		});
+		const pieces: Part[][] = [];
+		const cut = (piece: typeof items): void => {
+			const triangles = piece.reduce((sum, item) => sum + item.triangles, 0);
+
+			if (budget <= 0 || triangles <= budget || piece.length < 2) {
+				pieces.push(piece.map((item) => item.part));
+				return;
+			}
+
+			const min = new Vector3(Infinity, Infinity, Infinity);
+			const max = new Vector3(-Infinity, -Infinity, -Infinity);
+
+			for (const { middle } of piece) {
+				min.min(middle);
+				max.max(middle);
+			}
+
+			const size = max.sub(min);
+			const axis = size.x >= size.y && size.x >= size.z ? "x" : size.y >= size.z ? "y" : "z";
+
+			piece.sort((a, b) => a.middle[axis] - b.middle[axis]);
+
+			let half = 0;
+			let at = 0;
+
+			while (at < piece.length - 1 && half + piece[at]!.triangles <= triangles / 2) {
+				half += piece[at]!.triangles;
+				at++;
+			}
+
+			at = Math.min(Math.max(at, 1), piece.length - 1);
+			cut(piece.slice(0, at));
+			cut(piece.slice(at));
+		};
+
+		cut(items);
+
+		return pieces;
+	}
+
+	/** What a material looks like but for its colour: materials alike but for it share a batch, each part drawn in its own colour. Its own id when it has no colour. */
+	private static look(material: Material): string {
+		if (!((material as { color?: unknown }).color instanceof Color)) {
+			return material.uuid;
+		}
+
+		const parts = [material.type, material.customProgramCacheKey()];
+
+		for (const [name, value] of Object.entries(material)) {
+			if (name === "uuid" || name === "id" || name === "name" || name === "color" || name === "version" || name === "_listeners" || typeof value === "function") {
+				continue;
+			}
+
+			parts.push(`${name}=${Batcher.describe(value)}`);
+		}
+
+		return parts.join(";");
+	}
+
+	private static describe(value: unknown): string {
+		if (value === null || typeof value !== "object") {
+			return String(value);
+		}
+
+		if (value instanceof Color) {
+			return value.getHexString();
+		}
+
+		if ("uuid" in value) {
+			return String(value.uuid);
+		}
+
+		if (Array.isArray(value)) {
+			return `[${value.map((item) => Batcher.describe(item)).join(",")}]`;
+		}
+
+		if ("toArray" in value && typeof value.toArray === "function") {
+			return `(${(value.toArray() as number[]).join(",")})`;
+		}
+
+		return JSON.stringify(value);
 	}
 
 	/** What every geometry sharing a batch must agree on: the same attributes, laid out the same way, and an index or none. */

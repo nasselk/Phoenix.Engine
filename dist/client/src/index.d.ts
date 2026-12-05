@@ -11,6 +11,7 @@ export { type NetworkChannelStats, NetworkState, type NetworkStats, NetworkSyste
 export { type CountryCode, closestServer, findRoomServer, getCountryCode, listServers, rankServers, type Server, type Servers } from "./networking/servers";
 export { Camera, type CameraOptions, type CameraTarget } from "./rendering/Camera";
 export { type EditorAxis, EditorView, type EditorViewOptions } from "./rendering/lib/editor/EditorView";
+export type { BatchOptions } from "./rendering/lib/Batcher";
 export { RenderSystem, type RenderSystemOptions, RenderSystemState } from "./rendering/RenderSystem";
 export { type Language, Languages, type Translation } from "./utils/languages";
 export { type DeviceType, isMobileDevice } from "./utils/mobile";
