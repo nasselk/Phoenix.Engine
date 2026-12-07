@@ -1,5 +1,6 @@
 import { isTextField } from "./utils/textField";
 const ZOOM_KEYS = new Set(["+", "-", "=", "_", "0"]);
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "PageUp", "PageDown", "Home", "End"]);
 const PRESSABLE = "button, [role='button'], a";
 const VIEWPORT = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
 export function native(options = {}) {
@@ -47,6 +48,13 @@ export function native(options = {}) {
         on("mousedown", (event) => {
             const element = event.target;
             if (element instanceof Element && element.closest(PRESSABLE) !== null && !isTextField(element)) {
+                event.preventDefault();
+            }
+        });
+    }
+    if (options.scroll !== false) {
+        on("keydown", (event) => {
+            if (SCROLL_KEYS.has(event.key) && !isTextField(event.target)) {
                 event.preventDefault();
             }
         });

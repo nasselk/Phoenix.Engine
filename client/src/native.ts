@@ -3,6 +3,9 @@ import { isTextField } from "./utils/textField";
 /** Zoom shortcuts, on every layout: ctrl/⌘ with plus, minus or zero. */
 const ZOOM_KEYS = new Set(["+", "-", "=", "_", "0"]);
 
+/** The keys a browser scrolls the page with, by `KeyboardEvent.key`. */
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "PageUp", "PageDown", "Home", "End"]);
+
 /** What a click presses without needing focus afterwards. */
 const PRESSABLE = "button, [role='button'], a";
 
@@ -24,6 +27,12 @@ export type NativeOptions = {
 	 * the game's keys (Space, Enter) never press the last one clicked again. Text fields still focus.
 	 */
 	readonly focus?: boolean;
+	/**
+	 * Drop the arrow keys, Space, Page Up, Page Down, Home and End scrolling the page, outside a text field. A game
+	 * framed by another page (a portal's iframe) has nothing of its own to scroll, so without it they scroll the page
+	 * around it. The keys still reach the game.
+	 */
+	readonly scroll?: boolean;
 };
 
 /**
@@ -92,6 +101,14 @@ export function native(options: NativeOptions = {}): () => void {
 			const element = event.target;
 
 			if (element instanceof Element && element.closest(PRESSABLE) !== null && !isTextField(element)) {
+				event.preventDefault();
+			}
+		});
+	}
+
+	if (options.scroll !== false) {
+		on("keydown", (event: KeyboardEvent) => {
+			if (SCROLL_KEYS.has(event.key) && !isTextField(event.target)) {
 				event.preventDefault();
 			}
 		});

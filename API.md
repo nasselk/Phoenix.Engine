@@ -42,7 +42,8 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 ├─ options: world { entities, context?, capacity?, seed? }, network? { in, out, simulation? { latency, loss } },
 │           inputs? { binds }, loop? { FPS, speed },
 │           assets? (AssetManagerOptions), renderer? (RenderSystemOptions), audio? { globalVolume, muteInitial },
-│           native? (boolean | { target, contextMenu, zoom, drag, viewport, focus }, on by default; focus: no Tab, and clicked buttons take no focus)
+│           native? (boolean | { target, contextMenu, zoom, drag, viewport, focus, scroll }, on by default; focus: no Tab, and clicked buttons take no focus;
+│                                            scroll: arrows, Space, Page Up/Down, Home and End scroll nothing outside a text field, so a game in an iframe never scrolls its host)
 ├─ init(...promises)            builds renderer, audio, inputs, starts the loop; awaits the extra promises too
 ├─ destroy()
 ├─ isMobile                      whether this looks like a phone or tablet (the camera takes a mouse and fingers either way)
