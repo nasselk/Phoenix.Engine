@@ -3,6 +3,7 @@ export class Batcher {
     constructor() {
         this.batches = new Map();
         this.owned = new Map();
+        this.instances = new WeakMap();
     }
     batch(root, options = {}) {
         const { tints = false, budget = 0 } = options;
@@ -52,7 +53,7 @@ export class Batcher {
                     bucket = { material: piece.material, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, parts: [] };
                     buckets.set(key, bucket);
                 }
-                bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
+                bucket.parts.push({ mesh, geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
             }
         }
         const batches = [];
@@ -87,6 +88,7 @@ export class Batcher {
                 for (const part of parts) {
                     const id = batched.addInstance(ids.get(part.geometryKey));
                     batched.setMatrixAt(id, part.matrix);
+                    this.instances.set(part.mesh, [...(this.instances.get(part.mesh) ?? []), { batch: batched, id }]);
                     if (tinted) {
                         batched.setColorAt(id, part.material.color);
                     }
@@ -127,6 +129,9 @@ export class Batcher {
         }
         this.batches.set(root, [...(this.batches.get(root) ?? []), ...batches]);
         return batches;
+    }
+    instancesOf(mesh) {
+        return this.instances.get(mesh) ?? [];
     }
     release(root) {
         for (const batched of this.batches.get(root) ?? []) {

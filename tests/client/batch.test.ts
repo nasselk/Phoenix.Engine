@@ -53,6 +53,48 @@ describe("Batcher", () => {
 		expect(new Vector3().setFromMatrixPosition(matrix).x).toBe(14);
 	});
 
+	test("instancesOf says where each batched mesh is drawn now, one instance per material, and nothing for a mesh it left", () => {
+		const root = new Group();
+		const box = new BoxGeometry();
+		const wood = new MeshBasicMaterial();
+		const stone = new MeshLambertMaterial();
+		const crate = new Mesh(box, wood);
+		const pillar = new Mesh(box, stone);
+		const kept = new Mesh(box, wood);
+
+		const halves = new BoxGeometry();
+
+		halves.clearGroups();
+		halves.addGroup(0, 18, 0);
+		halves.addGroup(18, 18, 1);
+
+		const both = new Mesh(halves, [wood, stone]);
+
+		crate.position.set(1, 0, 0);
+		pillar.position.set(2, 0, 0);
+		both.position.set(3, 0, 0);
+		kept.userData.batch = false;
+		root.add(crate, pillar, both, kept);
+
+		const batcher = new Batcher();
+		const batches = batcher.batch(root);
+		const matrix = new Matrix4();
+		const at = (mesh: Mesh) =>
+			batcher.instancesOf(mesh).map(({ batch, id }) => {
+				batch.getMatrixAt(id, matrix);
+
+				return { batch: batches.indexOf(batch), x: new Vector3().setFromMatrixPosition(matrix).x };
+			});
+
+		expect(at(crate)).toEqual([{ batch: 0, x: 1 }]);
+		expect(at(pillar)).toEqual([{ batch: 1, x: 2 }]);
+		expect(at(both)).toEqual([
+			{ batch: 0, x: 3 },
+			{ batch: 1, x: 3 },
+		]);
+		expect(batcher.instancesOf(kept)).toEqual([]);
+	});
+
 	test("a sprite or label inside a batched mesh stays where it was in the world", () => {
 		const root = new Group();
 		const crate = new Mesh(new BoxGeometry(), new MeshBasicMaterial());

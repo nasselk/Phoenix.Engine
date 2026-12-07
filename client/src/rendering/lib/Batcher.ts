@@ -13,7 +13,14 @@ export type BatchOptions = {
 	readonly budget?: number;
 };
 
+/** Where one batched mesh, or one of its material groups, is drawn now: its batch, and its instance in it. */
+export type BatchedInstance = {
+	readonly batch: BatchedMesh;
+	readonly id: number;
+};
+
 type Part = {
+	readonly mesh: Mesh;
 	readonly geometry: BufferGeometry;
 	readonly geometryKey: string;
 	readonly matrix: Matrix4;
@@ -36,6 +43,8 @@ export class Batcher {
 	private readonly batches = new Map<Object3D, BatchedMesh[]>();
 	/** The white materials it made for batches whose parts differ only by colour, by the root they were made under. */
 	private readonly owned = new Map<Object3D, Material[]>();
+	/** Where each mesh it batched is drawn now. */
+	private readonly instances = new WeakMap<Mesh, BatchedInstance[]>();
 
 	/**
 	 * Draws every plain mesh under `root` that never moves in a few calls: one `BatchedMesh` per material,
@@ -115,7 +124,7 @@ export class Batcher {
 					buckets.set(key, bucket);
 				}
 
-				bucket.parts.push({ geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
+				bucket.parts.push({ mesh, geometry: piece.geometry, geometryKey: piece.geometryKey, matrix, material: piece.material });
 			}
 		}
 
@@ -162,6 +171,7 @@ export class Batcher {
 					const id = batched.addInstance(ids.get(part.geometryKey)!);
 
 					batched.setMatrixAt(id, part.matrix);
+					this.instances.set(part.mesh, [...(this.instances.get(part.mesh) ?? []), { batch: batched, id }]);
 
 					if (tinted) {
 						batched.setColorAt(id, (part.material as Material & { color: Color }).color);
@@ -217,6 +227,14 @@ export class Batcher {
 		this.batches.set(root, [...(this.batches.get(root) ?? []), ...batches]);
 
 		return batches;
+	}
+
+	/**
+	 * Where a mesh it batched is drawn now: one instance per material it was drawn with, empty for a mesh it never batched. For
+	 * acting on one piece of scenery after batching, like hiding it (`batch.setVisibleAt(id, false)`) or tinting it (`setColorAt`).
+	 */
+	public instancesOf(mesh: Mesh): readonly BatchedInstance[] {
+		return this.instances.get(mesh) ?? [];
 	}
 
 	/** Frees the batches made under `root` and forgets them, for scenery taken down before the renderer goes (a level unloaded). */

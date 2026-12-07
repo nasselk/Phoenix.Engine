@@ -13,7 +13,7 @@ export { GameLoop, type GameLoopParams, type LoopStats } from "./GameLoop";
 export { type NetworkChannelStats, NetworkState, type NetworkStats, NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 export { type CountryCode, closestServer, findRoomServer, getCountryCode, listServers, rankServers, type Server, type Servers } from "./networking/servers";
 export { Camera, type CameraOptions, type CameraTarget } from "./rendering/Camera";
-export type { BatchOptions } from "./rendering/lib/Batcher";
+export type { BatchedInstance, BatchOptions } from "./rendering/lib/Batcher";
 export { type EditorAxis, EditorView, type EditorViewOptions } from "./rendering/lib/editor/EditorView";
 export { RenderSystem, type RenderSystemOptions, RenderSystemState } from "./rendering/RenderSystem";
 export { type Language, Languages, type Translation } from "./utils/languages";
