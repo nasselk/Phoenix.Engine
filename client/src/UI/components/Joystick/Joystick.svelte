@@ -139,6 +139,7 @@
 <div
 	class="joystick {classes}"
 	class:held
+	class:sticky={stickyZone !== undefined}
 	class:fading={fade && stickyZone !== undefined}
 	bind:this={base}
 	style:top
@@ -187,6 +188,14 @@
 		user-select: none;
 		-webkit-user-select: none;
 		transition: opacity var(--joystick-fade-time, 0.35s);
+	}
+
+	/*
+	 * With a sticky zone the zone hears every press, so the ring lets them through to it: left where it was let go,
+	 * and hidden when it fades, it would otherwise swallow the next press on that spot with its own handlers off.
+	 */
+	.sticky {
+		pointer-events: none;
 	}
 
 	/* Out of sight until a finger asks for it. */
