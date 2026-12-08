@@ -9,10 +9,17 @@ export var AudioSystemState;
     AudioSystemState[AudioSystemState["INITIALIZED"] = 2] = "INITIALIZED";
     AudioSystemState[AudioSystemState["DESTROYED"] = 3] = "DESTROYED";
 })(AudioSystemState || (AudioSystemState = {}));
+const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"];
 export class AudioSystem extends EventEmitter {
     constructor(assets) {
         super();
         this.assets = assets;
+        this.wake = () => {
+            const context = Howler.ctx;
+            if (context !== undefined && context !== null && context.state !== "running") {
+                void context.resume();
+            }
+        };
         this.initialized = AudioSystemState.NULL;
         this.soundBuilder = new SoundBuilder(assets.cache);
     }
@@ -26,6 +33,9 @@ export class AudioSystem extends EventEmitter {
         if (settings.muteInitial !== undefined)
             this.muted = settings.muteInitial;
         void waitForUserGesture().then(() => Howler.ctx?.resume());
+        for (const type of WAKE_EVENTS) {
+            window.addEventListener(type, this.wake, { capture: true, passive: true });
+        }
         this.initialized = AudioSystemState.INITIALIZED;
         this.emit("init");
     }
@@ -75,6 +85,9 @@ export class AudioSystem extends EventEmitter {
         }
         if (this.initialized === AudioSystemState.DESTROYED) {
             throw new Error("AudioSystem is already destroyed");
+        }
+        for (const type of WAKE_EVENTS) {
+            window.removeEventListener(type, this.wake, { capture: true });
         }
         Howler.stop();
         await Howler.ctx?.suspend();

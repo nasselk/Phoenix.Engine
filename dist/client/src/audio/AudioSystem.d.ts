@@ -25,6 +25,7 @@ export declare class AudioSystem extends EventEmitter<AudioSystemEvents> {
     initialized: AudioSystemState;
     readonly soundBuilder: SoundBuilder;
     constructor(assets: AssetManager);
+    private readonly wake;
     init(settings?: Partial<AudioOptions>): Promise<void>;
     play(id: string, spriteId?: string): number | undefined;
     pause(id?: string, playbackId?: number): void;
