@@ -106,7 +106,7 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │     ├─ release(kind, id), clear(...kinds)
 │     └─ setDisposer(kind, fn)
 │
-├─ audio: AudioSystem                        Howler underneath; unlocks on the first user gesture
+├─ audio: AudioSystem                        Howler underneath; unlocks on the first user gesture, and resumes on every gesture after the page suspends it (iOS)
 │  ├─ play(id, sprite?) → playback id        a "sound" loaded or built under that id
 │  ├─ pause(id?, playbackId?), stop(id?, playbackId?)   no id: every sound
 │  ├─ volume (0…1), muted

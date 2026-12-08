@@ -21,6 +21,9 @@ export enum AudioSystemState {
 	DESTROYED,
 }
 
+/** The gestures a browser lets resume an audio context: a tap lifted (iOS needs `touchend`), a click, a key. */
+const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"] as const;
+
 export interface AudioOptions {
 	globalVolume: number;
 	muteInitial: boolean;
@@ -47,6 +50,15 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 		this.soundBuilder = new SoundBuilder(assets.cache);
 	}
 
+	/** iOS suspends the audio context when the page goes to the background or a call comes in, and lets it resume only inside a gesture: every one resumes it, not just the first. */
+	private readonly wake = (): void => {
+		const context = Howler.ctx;
+
+		if (context !== undefined && context !== null && context.state !== "running") {
+			void context.resume();
+		}
+	};
+
 	public async init(settings: Partial<AudioOptions> = {}): Promise<void> {
 		if (this.initialized !== AudioSystemState.NULL) {
 			throw new Error("AudioSystem is already initialized or destroyed");
@@ -59,6 +71,10 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 		if (settings.muteInitial !== undefined) this.muted = settings.muteInitial;
 
 		void waitForUserGesture().then(() => Howler.ctx?.resume());
+
+		for (const type of WAKE_EVENTS) {
+			window.addEventListener(type, this.wake, { capture: true, passive: true });
+		}
 
 		this.initialized = AudioSystemState.INITIALIZED;
 		this.emit("init");
@@ -142,6 +158,10 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 
 		if (this.initialized === AudioSystemState.DESTROYED) {
 			throw new Error("AudioSystem is already destroyed");
+		}
+
+		for (const type of WAKE_EVENTS) {
+			window.removeEventListener(type, this.wake, { capture: true });
 		}
 
 		// The sounds themselves are the asset cache's, and are unloaded with it.
