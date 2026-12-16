@@ -1,5 +1,49 @@
 import { describe, expect, test } from "bun:test";
 import { encodeWav, type PCMSource } from "../../client/src/audio/lib/SoundBuilder";
+import { resumeAudio } from "../../client/src/audio/resume";
+
+function context(state: string, resume: () => Promise<void> = () => Promise.resolve()): AudioContext & { resumes: number } {
+	const fake = {
+		state,
+		resumes: 0,
+		resume: () => {
+			fake.resumes++;
+			return resume();
+		},
+	};
+
+	return fake as unknown as AudioContext & { resumes: number };
+}
+
+describe("resumeAudio", () => {
+	test("resumes a suspended context and leaves running, closed and interrupted ones alone", () => {
+		const states = ["suspended", "running", "closed", "interrupted"].map((state) => context(state));
+
+		for (const audio of states) {
+			resumeAudio(audio);
+		}
+
+		expect(states.map((audio) => audio.resumes)).toEqual([1, 0, 0, 0]);
+		expect(() => resumeAudio(null)).not.toThrow();
+	});
+
+	test("a refused resume is never an unhandled rejection", async () => {
+		const unhandled: unknown[] = [];
+		const listen = (reason: unknown) => unhandled.push(reason);
+
+		process.on("unhandledRejection", listen);
+
+		try {
+			resumeAudio(context("suspended", () => Promise.reject(new DOMException("refused", "InvalidStateError"))));
+
+			await new Promise((resolve) => setTimeout(resolve, 10));
+		} finally {
+			process.off("unhandledRejection", listen);
+		}
+
+		expect(unhandled).toEqual([]);
+	});
+});
 
 function source(sampleRate: number, ...channels: number[][]): PCMSource {
 	return {

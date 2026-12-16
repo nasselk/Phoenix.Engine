@@ -3,6 +3,7 @@ import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import type { AssetManager } from "../assets/AssetManager";
 import { waitForUserGesture } from "../utils/gesture";
 import { SoundBuilder } from "./lib/SoundBuilder";
+import { resumeAudio } from "./resume";
 
 type AudioSystemEvents = {
 	init: [];
@@ -52,11 +53,7 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 
 	/** iOS suspends the audio context when the page goes to the background or a call comes in, and lets it resume only inside a gesture: every one resumes it, not just the first. */
 	private readonly wake = (): void => {
-		const context = Howler.ctx;
-
-		if (context !== undefined && context !== null && context.state !== "running") {
-			void context.resume();
-		}
+		resumeAudio(Howler.ctx);
 	};
 
 	public async init(settings: Partial<AudioOptions> = {}): Promise<void> {
@@ -70,7 +67,7 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 		if (settings.globalVolume !== undefined) this.volume = settings.globalVolume;
 		if (settings.muteInitial !== undefined) this.muted = settings.muteInitial;
 
-		void waitForUserGesture().then(() => Howler.ctx?.resume());
+		void waitForUserGesture().then(() => resumeAudio(Howler.ctx));
 
 		for (const type of WAKE_EVENTS) {
 			window.addEventListener(type, this.wake, { capture: true, passive: true });

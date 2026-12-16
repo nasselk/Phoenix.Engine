@@ -2,6 +2,7 @@ import { Howler } from "howler";
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { waitForUserGesture } from "../utils/gesture";
 import { SoundBuilder } from "./lib/SoundBuilder";
+import { resumeAudio } from "./resume";
 export var AudioSystemState;
 (function (AudioSystemState) {
     AudioSystemState[AudioSystemState["NULL"] = 0] = "NULL";
@@ -15,10 +16,7 @@ export class AudioSystem extends EventEmitter {
         super();
         this.assets = assets;
         this.wake = () => {
-            const context = Howler.ctx;
-            if (context !== undefined && context !== null && context.state !== "running") {
-                void context.resume();
-            }
+            resumeAudio(Howler.ctx);
         };
         this.initialized = AudioSystemState.NULL;
         this.soundBuilder = new SoundBuilder(assets.cache);
@@ -32,7 +30,7 @@ export class AudioSystem extends EventEmitter {
             this.volume = settings.globalVolume;
         if (settings.muteInitial !== undefined)
             this.muted = settings.muteInitial;
-        void waitForUserGesture().then(() => Howler.ctx?.resume());
+        void waitForUserGesture().then(() => resumeAudio(Howler.ctx));
         for (const type of WAKE_EVENTS) {
             window.addEventListener(type, this.wake, { capture: true, passive: true });
         }
