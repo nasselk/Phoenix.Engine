@@ -2,7 +2,7 @@
 	"name": "phoenix.engine",
 	"author": "nasselk",
 	"description": "Typescript multiplayer game engine",
-	"version": "0.8.5",
+	"version": "0.9.0",
 	"type": "module",
 	"private": true,
 	"exports": {
