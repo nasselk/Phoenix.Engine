@@ -118,6 +118,14 @@ export class CrazyGamesPlatform extends Platform {
     cheer() {
         this.sdk.game.happytime();
     }
+    describe(context) {
+        if (context === undefined) {
+            this.sdk.game.clearGameContext();
+        }
+        else {
+            this.sdk.game.setGameContext(context);
+        }
+    }
     async promptLogin() {
         let user;
         try {
@@ -154,7 +162,7 @@ export class CrazyGamesPlatform extends Platform {
         }
         let token;
         try {
-            token = await this.sdk.user.getUserToken();
+            token = await this.sdk.user.getUserToken({ signingKeyType: "IN_GAME_AUTH" });
         }
         catch (error) {
             warn("Platform", "CrazyGames gave no user token", error);

@@ -40,7 +40,7 @@ export class PokiPlatform extends Platform {
 		return (window as any).PokiSDK;
 	}
 
-	/** A rejected `init` (an ad blocker, among others) still leaves Poki running: the game goes on, and so do its calls. */
+	/** A rejected `init` (an ad blocker, among others) leaves Poki not started: the game goes on without it. */
 	protected override async start(): Promise<boolean> {
 		if (!(await loadScript(SDK_URL))) {
 			warn("Platform", "Poki SDK failed to load");
@@ -53,7 +53,9 @@ export class PokiPlatform extends Platform {
 		try {
 			await sdk.init();
 		} catch (error) {
-			warn("Platform", "Poki SDK started with something wrong, likely an ad blocker", error);
+			warn("Platform", "Poki SDK did not start", error);
+
+			return false;
 		}
 
 		this.locale = sdk.getLanguage?.() || this.locale;

@@ -15,6 +15,7 @@ export declare class CrazyGamesPlatform extends Platform {
     protected loading(started: boolean): void;
     protected gameplay(playing: boolean): void;
     protected cheer(): void;
+    protected describe(context: Readonly<Record<string, unknown>> | undefined): void;
     protected promptLogin(): Promise<void>;
     protected showAd(kind: AdKind, started: () => void): Promise<boolean>;
     private readUser;

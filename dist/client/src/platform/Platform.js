@@ -71,6 +71,14 @@ export class Platform extends EventEmitter {
         if (await this.ready)
             this.cheer();
     }
+    async setGameContext(context) {
+        if (await this.ready)
+            this.describe(context);
+    }
+    async clearGameContext() {
+        if (await this.ready)
+            this.describe(undefined);
+    }
     async login() {
         if (await this.ready)
             await this.promptLogin();
@@ -111,6 +119,7 @@ export class Platform extends EventEmitter {
     loading(_started) { }
     gameplay(_playing) { }
     cheer() { }
+    describe(_context) { }
     async promptLogin() { }
     async showAd(_kind, _started) {
         return false;

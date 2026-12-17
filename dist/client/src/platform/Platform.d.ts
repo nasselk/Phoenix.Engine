@@ -52,6 +52,8 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     gameplayStart(): Promise<void>;
     gameplayStop(): Promise<void>;
     happytime(): Promise<void>;
+    setGameContext(context: Readonly<Record<string, unknown>>): Promise<void>;
+    clearGameContext(): Promise<void>;
     login(): Promise<void>;
     requestAd(kind: AdKind): Promise<boolean>;
     destroy(): void;
@@ -59,6 +61,7 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     protected loading(_started: boolean): void;
     protected gameplay(_playing: boolean): void;
     protected cheer(): void;
+    protected describe(_context: Readonly<Record<string, unknown>> | undefined): void;
     protected promptLogin(): Promise<void>;
     protected showAd(_kind: AdKind, _started: () => void): Promise<boolean>;
     protected useSettings(settings: PlatformSettings): void;

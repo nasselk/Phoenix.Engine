@@ -255,6 +255,7 @@ Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its S
 ├─ inviteLink(code)                          the platform's link into that room, else the page's
 ├─ loadingStart(), loadingEnd(), gameplayStart(), gameplayStop()   repeats ignored: each change reaches the platform once, in order
 ├─ happytime(), login()                      login opens the platform's own window; the result is a "login" event
+├─ setGameContext(context), clearGameContext()   what the player is doing, for platforms that attach it to reports (CrazyGames)
 ├─ requestAd(kind: AdKind "midgame" | "rewarded") → shown   gameplay stops around it, resumes after; one at a time
 ├─ requestBannerAd?(id, width, height), clearBannerAd?(id?)   where the platform has banners: pass the platform to AdSlot
 ├─ destroy()                                 stops listening to the platform, drops every listener
@@ -263,7 +264,7 @@ Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its S
                                              reading input until adEnd, which follows every adStart (shown: played through)
 CrazyGamesPlatform                           CrazyGames' SDK v3; controls everything above; its invite links open the game on CrazyGames
 PokiPlatform                                 Poki's SDK v2; controls fullscreen, chat (off) and the profanity filter; gameplay reaches Poki from
-                                             the player's first input; started even when its init rejects (an ad blocker); links open poki.com
+                                             the player's first input; not started when its init rejects (an ad blocker); links open poki.com
 MsnPlatform                                  MSN Play's SDK (msstart rc.21); started only inside MSN; reports gameplay itself; no room invites:
                                              inviteLink is the game's own page. MSN_PARAM: the parameter MSN opens games with
 NitroPlatform(options: NitroOptions { site, bannerTimeout? = 5000 })   NitroPay banners on the game's own site (`ads-<site>.js`);

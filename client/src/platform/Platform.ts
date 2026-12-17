@@ -162,6 +162,16 @@ export class Platform extends EventEmitter<PlatformEvents> {
 		if (await this.ready) this.cheer();
 	}
 
+	/** Tells the platform what the player is doing, for platforms that attach it to their reports (CrazyGames). */
+	public async setGameContext(context: Readonly<Record<string, unknown>>): Promise<void> {
+		if (await this.ready) this.describe(context);
+	}
+
+	/** Takes back what `setGameContext` told the platform. */
+	public async clearGameContext(): Promise<void> {
+		if (await this.ready) this.describe(undefined);
+	}
+
 	/** Opens the platform's own login; a login arrives as a `login` event. */
 	public async login(): Promise<void> {
 		if (await this.ready) await this.promptLogin();
@@ -216,6 +226,8 @@ export class Platform extends EventEmitter<PlatformEvents> {
 	protected gameplay(_playing: boolean): void {}
 
 	protected cheer(): void {}
+
+	protected describe(_context: Readonly<Record<string, unknown>> | undefined): void {}
 
 	protected async promptLogin(): Promise<void> {}
 

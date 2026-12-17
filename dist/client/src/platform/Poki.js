@@ -39,7 +39,8 @@ export class PokiPlatform extends Platform {
             await sdk.init();
         }
         catch (error) {
-            warn("Platform", "Poki SDK started with something wrong, likely an ad blocker", error);
+            warn("Platform", "Poki SDK did not start", error);
+            return false;
         }
         this.locale = sdk.getLanguage?.() || this.locale;
         this.invite ?? (this.invite = sdk.getURLParam(this.roomParam) || undefined);

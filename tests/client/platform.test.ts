@@ -230,7 +230,7 @@ function crazyGames({ user = null as any, settings = {} as Record<string, unknow
 			systemInfo: { locale: "fr-FR" },
 			isUserAccountAvailable: true,
 			getUser: async () => user,
-			getUserToken: async () => "token-1",
+			getUserToken: async (options?: { signingKeyType?: string }) => (options?.signingKeyType === "IN_GAME_AUTH" ? "token-1" : "wrong-key"),
 			showAuthPrompt: async () => {
 				user = { username: "Ada" };
 				for (const listener of listeners.auth) listener(user);
@@ -249,6 +249,8 @@ function crazyGames({ user = null as any, settings = {} as Record<string, unknow
 			leftRoom: () => calls.push("leftRoom"),
 			gameplayStart: () => calls.push("gameplayStart"),
 			gameplayStop: () => calls.push("gameplayStop"),
+			setGameContext: (context: Record<string, unknown>) => calls.push(`setGameContext ${JSON.stringify(context)}`),
+			clearGameContext: () => calls.push("clearGameContext"),
 			addSettingsChangeListener: (listener: (s: any) => void) => listeners.settings.add(listener),
 			removeSettingsChangeListener: (listener: (s: any) => void) => listeners.settings.delete(listener),
 			addJoinRoomListener: (listener: (p: any) => void) => listeners.join.add(listener),
@@ -279,6 +281,11 @@ describe("CrazyGamesPlatform", () => {
 		expect(settings).toEqual([{ muted: true, chat: false }]);
 		expect(adblock).toEqual([true]);
 		expect(platform.inviteLink("ROOM")).toBe("https://crazygames.com/game/x?room=ROOM");
+
+		await platform.setGameContext({ mode: "duel" });
+		await platform.clearGameContext();
+
+		expect(fake.calls).toEqual(['setGameContext {"mode":"duel"}', "clearGameContext"]);
 	});
 
 	test("a login through its window is one login event, with the player's name and token", async () => {
@@ -366,12 +373,8 @@ function onPoki(fake: ReturnType<typeof poki>, href = "https://abc.poki-gdn.com/
 }
 
 describe("PokiPlatform", () => {
-	test("starts even when Poki's init rejects, and passes on its language, invite and chat rule", async () => {
-		const fake = poki({
-			init: async () => {
-				throw new Error("ad blocker");
-			},
-		});
+	test("passes on Poki's language, invite and chat rule, and reports loading and gameplay", async () => {
+		const fake = poki();
 
 		onPoki(fake);
 
@@ -389,6 +392,25 @@ describe("PokiPlatform", () => {
 		await platform.gameplayStart();
 
 		expect(fake.calls).toEqual(["gameLoadingFinished", "gameplayStart"]);
+	});
+
+	test("a rejected init leaves Poki not started, and nothing reaches it", async () => {
+		const fake = poki({
+			init: async () => {
+				throw new Error("ad blocker");
+			},
+		});
+
+		onPoki(fake);
+
+		const platform = new PokiPlatform();
+
+		expect(await platform.init()).toBe(false);
+
+		await platform.loadingEnd();
+		await platform.gameplayStart();
+
+		expect(fake.calls).toEqual([]);
 	});
 
 	test("gameplay asked before the player's first input reaches Poki at that input, and a stop before it sends nothing", async () => {

@@ -146,6 +146,14 @@ export class CrazyGamesPlatform extends Platform {
 		this.sdk.game.happytime();
 	}
 
+	protected override describe(context: Readonly<Record<string, unknown>> | undefined): void {
+		if (context === undefined) {
+			this.sdk.game.clearGameContext();
+		} else {
+			this.sdk.game.setGameContext(context);
+		}
+	}
+
 	/** CrazyGames' login window; a login there also arrives through the auth listener, and signs in once. */
 	protected override async promptLogin(): Promise<void> {
 		let user: any;
@@ -192,7 +200,7 @@ export class CrazyGamesPlatform extends Platform {
 		let token: string | undefined;
 
 		try {
-			token = await this.sdk.user.getUserToken();
+			token = await this.sdk.user.getUserToken({ signingKeyType: "IN_GAME_AUTH" });
 		} catch (error) {
 			warn("Platform", "CrazyGames gave no user token", error);
 		}
