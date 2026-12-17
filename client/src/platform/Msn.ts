@@ -1,0 +1,78 @@
+import { warn } from "../../../shared/utils/logger";
+import { type AdKind, Platform } from "./Platform";
+import { loadScript } from "./script";
+
+const SDK_URL = "https://assets.msn.com/staticsb/statics/latest/msstart-games-sdk/msstart-v1.0.0-rc.21.min.js";
+
+/** The URL parameter MSN opens its games with, which its SDK reads to know it runs on MSN. */
+export const MSN_PARAM = "msstart_sdk_init";
+
+/** MSN Play: its SDK reports gameplay on its own, from the player's clicks. It has no room invites. */
+export class MsnPlatform extends Platform {
+	public override readonly name = "msn";
+
+	private get sdk(): any {
+		return (window as any).$msstart;
+	}
+
+	protected override async start(): Promise<boolean> {
+		if (!(await loadScript(SDK_URL))) {
+			warn("Platform", "MSN SDK failed to load");
+
+			return false;
+		}
+
+		if (!this.sdk?.isInMicrosoftStart()) {
+			warn("Platform", "MSN SDK loaded outside an MSN page");
+
+			return false;
+		}
+
+		this.locale = this.sdk.getLocale() || this.locale;
+
+		void this.readUser(this.sdk.getSignedInUserAsync());
+
+		return true;
+	}
+
+	/** The game's own page, without MSN's start-up parameter: MSN has no links into a room. */
+	public override inviteLink(code: string): string {
+		const url = new URL(super.inviteLink(code));
+
+		url.searchParams.delete(MSN_PARAM);
+
+		return url.toString();
+	}
+
+	protected override loading(started: boolean): void {
+		if (!started) this.sdk.notifyContentLoad();
+	}
+
+	protected override async promptLogin(): Promise<void> {
+		await this.readUser(this.sdk.signInAsync());
+	}
+
+	protected override async showAd(kind: AdKind, started: () => void): Promise<boolean> {
+		const loaded = await this.sdk.loadAdsAsync(kind === "rewarded");
+		const shown = await this.sdk.showAdsAsync(loaded.instanceId);
+
+		started();
+
+		await shown.showAdsCompletedAsync;
+
+		return true;
+	}
+
+	/** Who is signed in to MSN. A guest makes MSN reject, and nothing changes. */
+	private async readUser(request: Promise<any>): Promise<void> {
+		let user: any;
+
+		try {
+			user = await request;
+		} catch {
+			return;
+		}
+
+		this.useUser(user ? { name: user.playerDisplayName || undefined } : undefined);
+	}
+}

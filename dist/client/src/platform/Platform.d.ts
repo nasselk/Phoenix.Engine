@@ -1,5 +1,5 @@
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
-export type PlatformName = "default" | "crazygames";
+export type PlatformName = "default" | "crazygames" | "poki" | "msn";
 export type AdKind = "midgame" | "rewarded";
 export interface PlatformUser {
     readonly name?: string;

@@ -14,7 +14,9 @@ export { type NetworkChannelStats, NetworkState, type NetworkStats, NetworkSyste
 export { type CountryCode, closestServer, findRoomServer, getCountryCode, listServers, rankServers, type Server, type Servers } from "./networking/servers";
 export { CrazyGamesPlatform } from "./platform/CrazyGames";
 export { type CreatePlatformOptions, createPlatform, detectPlatform } from "./platform/detect";
+export { MSN_PARAM, MsnPlatform } from "./platform/Msn";
 export { type AdKind, Platform, type PlatformControl, type PlatformEvents, type PlatformName, type PlatformOptions, type PlatformSettings, type PlatformUser } from "./platform/Platform";
+export { PokiPlatform } from "./platform/Poki";
 export { Camera, type CameraOptions, type CameraTarget } from "./rendering/Camera";
 export type { BatchedInstance, BatchOptions } from "./rendering/lib/Batcher";
 export { type EditorAxis, EditorView, type EditorViewOptions } from "./rendering/lib/editor/EditorView";

@@ -1,7 +1,7 @@
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { warn } from "../../../shared/utils/logger";
 
-export type PlatformName = "default" | "crazygames";
+export type PlatformName = "default" | "crazygames" | "poki" | "msn";
 
 export type AdKind = "midgame" | "rewarded";
 

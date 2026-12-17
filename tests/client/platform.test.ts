@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { CrazyGamesPlatform } from "../../client/src/platform/CrazyGames";
 import { createPlatform, detectPlatform } from "../../client/src/platform/detect";
+import { MSN_PARAM, MsnPlatform } from "../../client/src/platform/Msn";
 import { type AdKind, Platform } from "../../client/src/platform/Platform";
+import { PokiPlatform } from "../../client/src/platform/Poki";
 
 const original = { window: (globalThis as any).window, document: (globalThis as any).document, navigator: globalThis.navigator };
 
@@ -181,6 +183,11 @@ describe("detectPlatform", () => {
 		expect(at("https://game-files.crazygames.com/x/index.html")).toBe("crazygames");
 		expect(at("http://localhost:5173/?crazygames=true")).toBe("crazygames");
 		expect(at("https://notcrazygames.com/")).toBe("default");
+		expect(at("https://poki.com/en/g/x")).toBe("poki");
+		expect(at("https://abc123.poki-gdn.com/index.html")).toBe("poki");
+		expect(at("http://localhost:5173/?poki=true")).toBe("poki");
+		expect(at(`https://game.example/?${MSN_PARAM}=e30`)).toBe("msn");
+		expect(at("http://localhost:5173/?msn=true")).toBe("msn");
 		expect(at("https://game.example/")).toBe("default");
 	});
 });
@@ -304,5 +311,179 @@ describe("CrazyGamesPlatform", () => {
 		platform.destroy();
 
 		expect([fake.listeners.auth.size, fake.listeners.settings.size, fake.listeners.join.size]).toEqual([0, 0, 0]);
+	});
+});
+
+/** The parts of Poki's SDK the platform uses, recording what it is told. */
+function poki({ init = async () => {}, rewarded = true, covers = true } = {}) {
+	const calls: string[] = [];
+	const sdk = {
+		init,
+		getLanguage: () => "fr",
+		getURLParam: (name: string) => (name === "room" ? "POKI" : ""),
+		getUser: async () => null,
+		getToken: async () => null,
+		gameLoadingFinished: () => calls.push("gameLoadingFinished"),
+		gameplayStart: () => calls.push("gameplayStart"),
+		gameplayStop: () => calls.push("gameplayStop"),
+		commercialBreak: async (onStart: () => void) => {
+			if (covers) onStart();
+		},
+		rewardedBreak: async (onStart: () => void) => {
+			onStart();
+
+			return rewarded;
+		},
+		shareableURL: async (params: Record<string, string>) => `https://poki.com/en/g/x?gdroom=${params.room}`,
+	};
+
+	return { sdk, calls };
+}
+
+function onPoki(fake: ReturnType<typeof poki>, href = "https://abc.poki-gdn.com/index.html") {
+	const window = page(href, { onScript: () => ((window as any).PokiSDK = fake.sdk) });
+
+	return window;
+}
+
+describe("PokiPlatform", () => {
+	test("starts even when Poki's init rejects, and passes on its language, invite and chat rule", async () => {
+		const fake = poki({
+			init: async () => {
+				throw new Error("ad blocker");
+			},
+		});
+
+		onPoki(fake);
+
+		const platform = new PokiPlatform();
+		const settings: unknown[] = [];
+
+		platform.on("settings", (value) => settings.push(value));
+
+		expect(await platform.init()).toBe(true);
+		expect(platform.locale).toBe("fr");
+		expect(platform.takeInvite()).toBe("POKI");
+		expect(settings).toEqual([{ chat: false }]);
+
+		await platform.loadingEnd();
+		await platform.gameplayStart();
+
+		expect(fake.calls).toEqual(["gameLoadingFinished", "gameplayStart"]);
+	});
+
+	test("gameplay asked before the player's first input reaches Poki at that input, and a stop before it sends nothing", async () => {
+		const fake = poki();
+		const window = onPoki(fake) as any;
+		const inputs = new EventTarget();
+
+		window.addEventListener = (type: string, listener: () => void) => inputs.addEventListener(type, listener);
+		window.removeEventListener = (type: string, listener: () => void) => inputs.removeEventListener(type, listener);
+		(globalThis.navigator as any).userActivation = { hasBeenActive: false };
+
+		const platform = new PokiPlatform();
+
+		await platform.init();
+		await platform.gameplayStart();
+
+		expect(fake.calls).toEqual([]);
+
+		inputs.dispatchEvent(new Event("pointerdown"));
+		await Promise.resolve();
+
+		expect(fake.calls).toEqual(["gameplayStart"]);
+
+		await platform.gameplayStop();
+		await platform.gameplayStart();
+		await platform.gameplayStop();
+		inputs.dispatchEvent(new Event("keydown"));
+		await Promise.resolve();
+
+		expect(fake.calls).toEqual(["gameplayStart", "gameplayStop"]);
+	});
+
+	test("a commercial break counts as shown only when Poki covered the game; a rewarded one when Poki says it was watched", async () => {
+		const fake = poki({ covers: false, rewarded: false });
+
+		onPoki(fake);
+
+		const platform = new PokiPlatform();
+
+		await platform.init();
+
+		expect(await platform.requestAd("midgame")).toBe(false);
+		expect(await platform.requestAd("rewarded")).toBe(false);
+
+		fake.sdk.rewardedBreak = async (onStart: () => void) => {
+			onStart();
+
+			return true;
+		};
+
+		expect(await platform.requestAd("rewarded")).toBe(true);
+	});
+
+	test("setRoom returns Poki's link to the room, which inviteLink then gives too", async () => {
+		onPoki(poki());
+
+		const platform = new PokiPlatform();
+
+		await platform.init();
+
+		expect(await platform.setRoom("ROOM")).toBe("https://poki.com/en/g/x?gdroom=ROOM");
+		expect(platform.inviteLink("ROOM")).toBe("https://poki.com/en/g/x?gdroom=ROOM");
+	});
+});
+
+/** The parts of MSN's SDK the platform uses. */
+function msn({ inside = true } = {}) {
+	const calls: string[] = [];
+	const sdk = {
+		isInMicrosoftStart: () => inside,
+		getLocale: () => "en-us",
+		getSignedInUserAsync: async () => ({ playerDisplayName: "Grace" }),
+		notifyContentLoad: () => calls.push("notifyContentLoad"),
+		loadAdsAsync: async (rewarded: boolean) => ({ instanceId: rewarded ? "r1" : "i1" }),
+		showAdsAsync: async (instanceId: string) => {
+			calls.push(`show ${instanceId}`);
+
+			return { showAdsCompletedAsync: Promise.resolve() };
+		},
+	};
+
+	return { sdk, calls };
+}
+
+describe("MsnPlatform", () => {
+	test("starts only inside an MSN page", async () => {
+		const fake = msn({ inside: false });
+		const window = page(`https://game.example/?${MSN_PARAM}=e30`, { onScript: () => ((window as any).$msstart = fake.sdk) });
+
+		expect(await new MsnPlatform().init()).toBe(false);
+	});
+
+	test("passes on who is signed in, and shows an ad between adStart and adEnd once MSN says it completed", async () => {
+		const fake = msn();
+		const window = page(`https://game.example/?${MSN_PARAM}=e30`, { onScript: () => ((window as any).$msstart = fake.sdk) });
+		const platform = new MsnPlatform();
+		const events: string[] = [];
+
+		platform.on("login", (user) => events.push(`login ${user.name}`));
+		platform.on("adStart", (kind) => events.push(`start ${kind}`));
+		platform.on("adEnd", (kind, shown) => events.push(`end ${kind} ${shown}`));
+
+		expect(await platform.init()).toBe(true);
+		await Promise.resolve();
+		await platform.loadingEnd();
+
+		expect(await platform.requestAd("rewarded")).toBe(true);
+		expect(events).toEqual(["login Grace", "start rewarded", "end rewarded true"]);
+		expect(fake.calls).toEqual(["notifyContentLoad", "show r1"]);
+	});
+
+	test("an invite link is the game's own page, without MSN's start-up parameter", () => {
+		page(`https://game.example/play?${MSN_PARAM}=e30`);
+
+		expect(new MsnPlatform().inviteLink("ROOM")).toBe("https://game.example/play?room=ROOM");
 	});
 });

@@ -478,7 +478,7 @@ English is built in; every other language loads only when a player picks it, and
 ```ts
 import { createPlatform } from "phoenix.engine/client";
 
-const platform = createPlatform(); // CrazyGames on its domains or with ?crazygames=true, else the game's own page
+const platform = createPlatform(); // CrazyGames, Poki or MSN when the page runs there (or ?poki=true…), else the game's own page
 
 platform.on("invite", (code) => game.join(code));
 platform.on("settings", ({ muted }) => { if (muted !== undefined) settings.audio.muted = muted; });
