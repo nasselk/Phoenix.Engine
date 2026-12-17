@@ -23,6 +23,7 @@ The fastest way to start a game is the [Phoenix Engine Template](https://github.
   - [Replication](#replication)
   - [The protocol](#the-protocol)
   - [Client systems](#client-systems)
+  - [Platforms](#platforms)
   - [UI kit and native feel](#ui-kit-and-native-feel)
   - [Shared utilities](#shared-utilities)
 - [Common tasks](#common-tasks)
@@ -471,6 +472,26 @@ export const languages = new Languages(en, others);
 ```
 
 English is built in; every other language loads only when a player picks it, and shows English wherever it leaves something out. `languages.load("fr-CA")` gives that locale's text, else another of its language (`fr-FR`), else English. `languages.locales` lists them for a picker, each named in its own language. `format(text.menu.joined, { name })` fills placeholders.
+
+### Platforms
+
+```ts
+import { createPlatform } from "phoenix.engine/client";
+
+const platform = createPlatform(); // CrazyGames on its domains or with ?crazygames=true, else the game's own page
+
+platform.on("invite", (code) => game.join(code));
+platform.on("settings", ({ muted }) => { if (muted !== undefined) settings.audio.muted = muted; });
+platform.on("adStart", () => (engine.audio.muted = true));
+platform.on("adEnd", () => (engine.audio.muted = settings.audio.muted));
+
+await platform.init();
+platform.loadingEnd();
+
+if (await platform.requestAd("rewarded")) giveReward();
+```
+
+A `Platform` is the site the game runs on, with its SDK behind one API. What the platform starts arrives as events (`login`, `logout`, `settings`, `invite`, `adStart`/`adEnd`, `adblock`); what the game asks for is a method (`requestAd`, `setRoom`, `gameplayStart`, `login`). Every method waits for `ready`, which never rejects, and does nothing where the platform failed to start: an ad blocker or a missing script leaves the game running as on its own page. `controls` names what the platform decides instead of the player (fullscreen, mute, chat, the profanity filter), for the game to hide those settings. Rooms: `takeInvite()` gives the room the page was opened to join, once; `setRoom(code)` shows the room in the address bar, tells the platform, and returns the invite link. What the game does with all of it, from joining a room to what a reward is, stays in the game.
 
 ### UI kit and native feel
 

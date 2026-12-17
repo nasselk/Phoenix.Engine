@@ -33,6 +33,7 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 | Text in several languages                                                                                 | `Languages` (loaded when picked, falling back to the base language), `format`                                                          |
 | Which game server to connect to, which one has a room                                                     | `rankServers`, `closestServer`, `getCountryCode`, `findRoomServer`, `listServers`                                                                   |
 | Phone or desktop                                                                                          | `engine.isMobile`, `isMobileDevice()`                                                                                                  |
+| Running on a game portal (CrazyGames): its ads, login, invites, loading and gameplay events               | `createPlatform()`, subscribe to its events, then `init()`; `requestAd`, `setRoom`, `gameplayStart/Stop`                              |
 | Debug overlay (grid, FPS, ping, free camera, wireframe)                                                   | `new EditorView(engine)`                                                                                                               |
 
 ## `phoenix.engine/client`
@@ -239,6 +240,30 @@ Languages<T>(base, others, baseLocale = "en-US")  a game's text in several langu
                                              the base first, each named in itself; load(locale) → its text, else another of its
                                              language (fr-CA → fr-FR), else base, filled in from base; each loaded once
 isMobileDevice() → { mobile, tablet, any }   DeviceType; phones and tablets by user agent (iPadOS's "Macintosh" one included), else a touch screen with a coarse pointer, a tablet from 600 px on its smallest side
+
+Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its SDK behind one API; the base is the game's own
+│                                            page (no SDK: ready at once, no ads). Every method waits for `ready` and does nothing
+│                                            when the platform failed to start
+├─ new (options?: PlatformOptions { roomParam = "room" })   takes the room code out of the page's URL, for takeInvite
+├─ init() → Promise<boolean>                 starts it once and settles `ready`; subscribe first, it says what it knows as it starts
+├─ ready: Promise<boolean>, loaded           whether it started; `ready` never rejects
+├─ name: PlatformName ("default" | "crazygames"), controls: Set<PlatformControl>   what it decides instead of the player:
+│                                            "fullscreen" | "mute" | "chat" | "profanityFilter"; hide those settings and follow it
+├─ locale, instantJoin, settings: PlatformSettings { muted?, chat? }, user?: PlatformUser { name?, token? }, adblock
+├─ takeInvite() → code?                      the room this page was opened to join, given once
+├─ setRoom(code?, joinable = true) → link?   puts the room in the address bar and tells the platform; none: left it
+├─ inviteLink(code)                          the platform's link into that room, else the page's
+├─ loadingStart(), loadingEnd(), gameplayStart(), gameplayStop()   repeats ignored: each change reaches the platform once, in order
+├─ happytime(), login()                      login opens the platform's own window; the result is a "login" event
+├─ requestAd(kind: AdKind "midgame" | "rewarded") → shown   gameplay stops around it, resumes after; one at a time
+├─ requestBannerAd?(id, width, height), clearBannerAd?(id?)   where the platform has banners: pass the platform to AdSlot
+├─ destroy()                                 stops listening to the platform, drops every listener
+└─ on("login" [user] | "logout" | "settings" [settings] | "invite" [code] | "adStart" [kind] | "adEnd" [kind, shown] | "adblock" [detected])
+                                             invite: the platform asks the player into a room while playing; adStart: mute and stop
+                                             reading input until adEnd, which follows every adStart (shown: played through)
+CrazyGamesPlatform                           CrazyGames' SDK v3; controls everything above; its invite links open the game on CrazyGames
+detectPlatform(location?) → PlatformName     "crazygames" on crazygames.com and its subdomains, or with ?crazygames=true; else "default"
+createPlatform(options?: CreatePlatformOptions { platform?, roomParam? })   that platform, made but not started
 ```
 
 ## `phoenix.engine/server`
