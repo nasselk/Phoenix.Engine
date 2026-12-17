@@ -11,6 +11,7 @@ export { closestServer, findRoomServer, getCountryCode, listServers, rankServers
 export { CrazyGamesPlatform } from "./platform/CrazyGames";
 export { createPlatform, detectPlatform } from "./platform/detect";
 export { MSN_PARAM, MsnPlatform } from "./platform/Msn";
+export { NitroPlatform } from "./platform/Nitro";
 export { Platform } from "./platform/Platform";
 export { PokiPlatform } from "./platform/Poki";
 export { Camera } from "./rendering/Camera";

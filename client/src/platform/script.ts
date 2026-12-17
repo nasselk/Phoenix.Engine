@@ -1,10 +1,13 @@
-/** Adds a script to the page: true once it has run, false when it failed to load. */
-export function loadScript(src: string): Promise<boolean> {
+/** Adds a script to the page, with these attributes: true once it has run, false when it failed to load. */
+export function loadScript(src: string, attributes: Readonly<Record<string, string>> = {}): Promise<boolean> {
 	return new Promise((resolve) => {
 		const script = document.createElement("script");
 
 		script.src = src;
 		script.async = true;
+
+		for (const [name, value] of Object.entries(attributes)) script.setAttribute(name, value);
+
 		script.addEventListener("load", () => resolve(true), { once: true });
 		script.addEventListener("error", () => resolve(false), { once: true });
 

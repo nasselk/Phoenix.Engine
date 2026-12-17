@@ -247,7 +247,7 @@ Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its S
 ├─ new (options?: PlatformOptions { roomParam = "room" })   takes the room code out of the page's URL, for takeInvite
 ├─ init() → Promise<boolean>                 starts it once and settles `ready`; subscribe first, it says what it knows as it starts
 ├─ ready: Promise<boolean>, loaded           whether it started; `ready` never rejects
-├─ name: PlatformName ("default" | "crazygames" | "poki" | "msn"), controls: Set<PlatformControl>   what it decides instead of the player:
+├─ name: PlatformName (PortalName | "nitro"), controls: Set<PlatformControl>   what it decides instead of the player:
 │                                            "fullscreen" | "mute" | "chat" | "profanityFilter"; hide those settings and follow it
 ├─ locale, instantJoin, settings: PlatformSettings { muted?, chat? }, user?: PlatformUser { name?, token? }, adblock
 ├─ takeInvite() → code?                      the room this page was opened to join, given once
@@ -266,9 +266,12 @@ PokiPlatform                                 Poki's SDK v2; controls fullscreen,
                                              the player's first input; started even when its init rejects (an ad blocker); links open poki.com
 MsnPlatform                                  MSN Play's SDK (msstart rc.21); started only inside MSN; reports gameplay itself; no room invites:
                                              inviteLink is the game's own page. MSN_PARAM: the parameter MSN opens games with
-detectPlatform(location?) → PlatformName     "crazygames" on crazygames.com, "poki" on poki.com and poki-gdn.com (subdomains included),
+NitroPlatform(options: NitroOptions { site, bannerTimeout? = 5000 })   NitroPay banners on the game's own site (`ads-<site>.js`);
+                                             never detected: give it as createPlatform's fallback
+detectPlatform(location?) → PortalName       "crazygames" on crazygames.com, "poki" on poki.com and poki-gdn.com (subdomains included),
                                              "msn" with MSN_PARAM; ?crazygames=true, ?poki=true, ?msn=true elsewhere; else "default"
-createPlatform(options?: CreatePlatformOptions { platform?, roomParam? })   that platform, made but not started
+createPlatform(options?: CreatePlatformOptions { platform?, roomParam?, fallback? })   that platform, made but not started;
+                                             fallback(options) → Platform: made instead of the plain one on the game's own site
 ```
 
 ## `phoenix.engine/server`

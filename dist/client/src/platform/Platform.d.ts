@@ -1,5 +1,6 @@
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
-export type PlatformName = "default" | "crazygames" | "poki" | "msn";
+export type PortalName = "default" | "crazygames" | "poki" | "msn";
+export type PlatformName = PortalName | "nitro";
 export type AdKind = "midgame" | "rewarded";
 export interface PlatformUser {
     readonly name?: string;

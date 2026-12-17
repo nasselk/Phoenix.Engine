@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { CrazyGamesPlatform } from "../../client/src/platform/CrazyGames";
 import { createPlatform, detectPlatform } from "../../client/src/platform/detect";
 import { MSN_PARAM, MsnPlatform } from "../../client/src/platform/Msn";
+import { NitroPlatform } from "../../client/src/platform/Nitro";
 import { type AdKind, Platform } from "../../client/src/platform/Platform";
 import { PokiPlatform } from "../../client/src/platform/Poki";
 
@@ -37,13 +38,21 @@ function page(href: string, { scripts = "load", onScript = () => {} }: { scripts
 		title: "",
 		head: {
 			appendChild: (script: EventTarget) => {
+				document.scripts.push(script as EventTarget & { src: string; attributes: Record<string, string> });
 				queueMicrotask(() => {
 					if (scripts === "load") onScript();
 					script.dispatchEvent(new Event(scripts));
 				});
 			},
 		},
-		createElement: () => new EventTarget(),
+		scripts: [] as (EventTarget & { src: string; attributes: Record<string, string> })[],
+		createElement: () =>
+			Object.assign(new EventTarget(), {
+				attributes: {} as Record<string, string>,
+				setAttribute(this: { attributes: Record<string, string> }, name: string, value: string) {
+					this.attributes[name] = value;
+				},
+			}),
 		querySelector: () => null,
 	};
 
@@ -198,6 +207,16 @@ describe("createPlatform", () => {
 
 		expect(createPlatform()).toBeInstanceOf(CrazyGamesPlatform);
 		expect(createPlatform({ platform: "default" })).not.toBeInstanceOf(CrazyGamesPlatform);
+	});
+
+	test("makes the fallback only on the game's own site", () => {
+		page("https://game.example/?crazygames=true");
+
+		const fallback = () => new NitroPlatform({ site: 1 });
+
+		expect(createPlatform({ fallback })).toBeInstanceOf(CrazyGamesPlatform);
+		expect(createPlatform({ platform: "default", fallback })).toBeInstanceOf(NitroPlatform);
+		expect(createPlatform({ platform: "default" })).not.toBeInstanceOf(NitroPlatform);
 	});
 });
 
@@ -485,5 +504,41 @@ describe("MsnPlatform", () => {
 		page(`https://game.example/play?${MSN_PARAM}=e30`);
 
 		expect(new MsnPlatform().inviteLink("ROOM")).toBe("https://game.example/play?room=ROOM");
+	});
+});
+
+describe("NitroPlatform", () => {
+	test("loads the site's NitroPay script, and a banner counts as shown once NitroPay rendered it in its element", async () => {
+		const window = page("https://game.example/") as any;
+		const events = new EventTarget();
+		const container = { style: new Map<string, string>(), replaceChildren() {} };
+		const doc = (globalThis as any).document;
+
+		(container.style as any).getPropertyValue = (name: string) => container.style.get(name) ?? "";
+		(container.style as any).setProperty = (name: string, value: string) => container.style.set(name, value);
+		doc.querySelector = (selector: string) => (selector === "#banner" ? container : null);
+		doc.addEventListener = events.addEventListener.bind(events);
+		doc.removeEventListener = events.removeEventListener.bind(events);
+
+		const platform = new NitroPlatform({ site: 2206, bannerTimeout: 20 });
+
+		expect(await platform.init()).toBe(true);
+		expect(doc.scripts[0].src).toBe("https://s.nitropay.com/ads-2206.js");
+		expect(doc.scripts[0].attributes["data-cfasync"]).toBe("false");
+
+		window.nitroAds.createAd = (id: string) => {
+			queueMicrotask(() => {
+				events.dispatchEvent(Object.assign(new Event("nitroAds.createAd"), { detail: { id } }));
+				events.dispatchEvent(Object.assign(new Event("nitroAds.rendered"), { detail: { adUnitCode: id } }));
+			});
+		};
+
+		expect(await platform.requestBannerAd("banner", 300, 250)).toBe(true);
+		expect(container.style.get("display")).toBe("block");
+		expect(await platform.requestBannerAd("missing", 300, 250)).toBe(false);
+
+		window.nitroAds.createAd = () => {};
+
+		expect(await platform.requestBannerAd("banner", 300, 250)).toBe(false);
 	});
 });

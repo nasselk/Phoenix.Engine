@@ -476,9 +476,10 @@ English is built in; every other language loads only when a player picks it, and
 ### Platforms
 
 ```ts
-import { createPlatform } from "phoenix.engine/client";
+import { createPlatform, NitroPlatform } from "phoenix.engine/client";
 
-const platform = createPlatform(); // CrazyGames, Poki or MSN when the page runs there (or ?poki=true…), else the game's own page
+// CrazyGames, Poki or MSN when the page runs there (or ?poki=true…); on the game's own site, its ad network
+const platform = createPlatform({ fallback: (options) => new NitroPlatform({ ...options, site: 1234 }) });
 
 platform.on("invite", (code) => game.join(code));
 platform.on("settings", ({ muted }) => { if (muted !== undefined) settings.audio.muted = muted; });
@@ -491,7 +492,7 @@ platform.loadingEnd();
 if (await platform.requestAd("rewarded")) giveReward();
 ```
 
-A `Platform` is the site the game runs on, with its SDK behind one API. What the platform starts arrives as events (`login`, `logout`, `settings`, `invite`, `adStart`/`adEnd`, `adblock`); what the game asks for is a method (`requestAd`, `setRoom`, `gameplayStart`, `login`). Every method waits for `ready`, which never rejects, and does nothing where the platform failed to start: an ad blocker or a missing script leaves the game running as on its own page. `controls` names what the platform decides instead of the player (fullscreen, mute, chat, the profanity filter), for the game to hide those settings. Rooms: `takeInvite()` gives the room the page was opened to join, once; `setRoom(code)` shows the room in the address bar, tells the platform, and returns the invite link. What the game does with all of it, from joining a room to what a reward is, stays in the game.
+A `Platform` is the site the game runs on, with its SDK behind one API. What the platform starts arrives as events (`login`, `logout`, `settings`, `invite`, `adStart`/`adEnd`, `adblock`); what the game asks for is a method (`requestAd`, `setRoom`, `gameplayStart`, `login`). Every method waits for `ready`, which never rejects, and does nothing where the platform failed to start: an ad blocker or a missing script leaves the game running as on its own page. `controls` names what the platform decides instead of the player (fullscreen, mute, chat, the profanity filter), for the game to hide those settings. Rooms: `takeInvite()` gives the room the page was opened to join, once; `setRoom(code)` shows the room in the address bar, tells the platform, and returns the invite link. Ad networks for the game's own site (`NitroPlatform`) are platforms too, but never detected: the game passes one as `fallback`, made only when no portal runs the page. What the game does with all of it, from joining a room to what a reward is, stays in the game.
 
 ### UI kit and native feel
 

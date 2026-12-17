@@ -1,7 +1,11 @@
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { warn } from "../../../shared/utils/logger";
 
-export type PlatformName = "default" | "crazygames" | "poki" | "msn";
+/** A game portal the page can be detected on, or `"default"`: the game's own site. */
+export type PortalName = "default" | "crazygames" | "poki" | "msn";
+
+/** Every platform: the portals, and the ad networks a game picks for its own site, which are never detected. */
+export type PlatformName = PortalName | "nitro";
 
 export type AdKind = "midgame" | "rewarded";
 

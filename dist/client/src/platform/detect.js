@@ -27,7 +27,7 @@ export function createPlatform(options = {}) {
         case "msn":
             return new MsnPlatform(options);
         default:
-            return new Platform(options);
+            return options.fallback?.(options) ?? new Platform(options);
     }
 }
 //# sourceMappingURL=detect.js.map

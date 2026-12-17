@@ -1,11 +1,13 @@
 import { CrazyGamesPlatform } from "./CrazyGames";
 import { MSN_PARAM, MsnPlatform } from "./Msn";
-import { Platform, type PlatformName, type PlatformOptions } from "./Platform";
+import { Platform, type PlatformOptions, type PortalName } from "./Platform";
 import { PokiPlatform } from "./Poki";
 
 export interface CreatePlatformOptions extends PlatformOptions {
 	/** The platform to use instead of detecting it, like one a build is made for. */
-	readonly platform?: PlatformName;
+	readonly platform?: PortalName;
+	/** The platform on the game's own site, when no portal runs the page: an ad network like `NitroPlatform`, made only then. */
+	readonly fallback?: (options: PlatformOptions) => Platform;
 }
 
 function onDomain(hostname: string, domain: string): boolean {
@@ -13,7 +15,7 @@ function onDomain(hostname: string, domain: string): boolean {
 }
 
 /** The platform this page runs on, from its address: its domain (MSN: the parameter it opens games with), or `?crazygames=true`, `?poki=true` or `?msn=true` to try one elsewhere. */
-export function detectPlatform(location: Pick<Location, "hostname" | "search"> = window.location): PlatformName {
+export function detectPlatform(location: Pick<Location, "hostname" | "search"> = window.location): PortalName {
 	const params = new URLSearchParams(location.search);
 
 	if (params.get("crazygames") === "true" || onDomain(location.hostname, "crazygames.com")) {
@@ -31,7 +33,7 @@ export function detectPlatform(location: Pick<Location, "hostname" | "search"> =
 	return "default";
 }
 
-/** The platform this page runs on, made but not started: subscribe to its events, then `init` it. */
+/** The platform this page runs on (the fallback on the game's own site), made but not started: subscribe to its events, then `init` it. */
 export function createPlatform(options: CreatePlatformOptions = {}): Platform {
 	switch (options.platform ?? detectPlatform()) {
 		case "crazygames":
@@ -41,6 +43,6 @@ export function createPlatform(options: CreatePlatformOptions = {}): Platform {
 		case "msn":
 			return new MsnPlatform(options);
 		default:
-			return new Platform(options);
+			return options.fallback?.(options) ?? new Platform(options);
 	}
 }

@@ -12,7 +12,8 @@ export { type CountryCode, closestServer, findRoomServer, getCountryCode, listSe
 export { CrazyGamesPlatform } from "./platform/CrazyGames";
 export { type CreatePlatformOptions, createPlatform, detectPlatform } from "./platform/detect";
 export { MSN_PARAM, MsnPlatform } from "./platform/Msn";
-export { type AdKind, Platform, type PlatformControl, type PlatformEvents, type PlatformName, type PlatformOptions, type PlatformSettings, type PlatformUser } from "./platform/Platform";
+export { type NitroOptions, NitroPlatform } from "./platform/Nitro";
+export { type AdKind, Platform, type PlatformControl, type PlatformEvents, type PlatformName, type PlatformOptions, type PlatformSettings, type PlatformUser, type PortalName } from "./platform/Platform";
 export { PokiPlatform } from "./platform/Poki";
 export { Camera, type CameraOptions, type CameraTarget } from "./rendering/Camera";
 export type { BatchedInstance, BatchOptions } from "./rendering/lib/Batcher";
