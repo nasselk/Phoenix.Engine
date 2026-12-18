@@ -3,7 +3,6 @@
 	"compilerOptions": {
 		"sourceMap": true,
 		"lib": ["DOM", "ESNext"],
-		"tsBuildInfoFile": "../dist/shared.tsconfig.tsbuildinfo",
 		"rootDir": "../"
 	},
 	"include": ["**/*"]

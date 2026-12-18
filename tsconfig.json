@@ -8,7 +8,6 @@
 		"resolveJsonModule": true,
 		"sourceMap": true,
 		"declarationMap": true,
-		"incremental": true,
 		"noEmitOnError": false,
 		"skipLibCheck": true,
 		"noImplicitReturns": true,
@@ -20,7 +19,6 @@
 		"noUnusedLocals": true,
 		"esModuleInterop": true,
 		"removeComments": true,
-		"tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
 		"lib": ["ESNext"],
 		"rootDir": "./",
 		"outDir": "./dist/"

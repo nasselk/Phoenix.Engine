@@ -4,10 +4,8 @@
 	"compilerOptions": {
 		"moduleResolution": "bundler",
 		"removeComments": false,
-		"tsBuildInfoFile": "../dist/client.tsconfig.tsbuildinfo",
 		"rootDir": "../",
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
-		"experimentalDecorators": true,
 		"types": ["@types/howler"],
 		"paths": {
 			"phoenix.engine/client": ["./src/index.ts"]

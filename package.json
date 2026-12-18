@@ -58,8 +58,8 @@
 	"scripts": {
 		"init": "bun install",
 		"build": "rm -rf dist && bun run build:client && bun run build:server",
-		"build:client": "rm -rf dist/client dist/client.tsconfig.tsbuildinfo && cd client && bun run build",
-		"build:server": "rm -rf dist/server dist/server.tsconfig.tsbuildinfo && cd server && bun run build",
+		"build:client": "rm -rf dist/client && cd client && bun run build",
+		"build:server": "rm -rf dist/server && cd server && bun run build",
 		"release": "bun ./scripts/release.ts",
 		"check": "biome check --write && bun run --parallel --no-exit-on-error --workspaces types:check",
 		"prepare": "husky || true"

@@ -1,7 +1,6 @@
 {
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
-		"tsBuildInfoFile": "../dist/server.tsconfig.tsbuildinfo",
 		"module": "esnext",
 		"rootDir": "../",
 		"paths": {},
