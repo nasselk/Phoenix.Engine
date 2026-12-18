@@ -117,7 +117,10 @@ export class EditorView extends Group {
 
 		for (let row = 0; row < rows.length; row++) {
 			for (let column = 0; column < rows[row]!.length; column++) {
-				const style = rows[row]![column]!.dom.style;
+				const { dom } = rows[row]![column]!;
+				const { style } = dom;
+
+				dom.dir = "ltr";
 
 				style.position = "fixed";
 				style.top = `${row * 48}px`;
