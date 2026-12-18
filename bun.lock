@@ -17,11 +17,9 @@
         "@biomejs/biome": "2.6.11",
         "@dimforge/rapier3d-simd-compat": "^0.21.0",
         "@nasselk/binaryschema": "github:nasselk/BinarySchema#v1.1.0",
-        "@sveltejs/ts-content-mapper": "^0.2.1",
         "@types/bun": "^1.4.5",
         "@types/three": "^0.187.0",
         "husky": "^9.1.7",
-        "svelte-check": "^4.8.1",
         "typescript": "^7.1.2",
       },
       "peerDependencies": {
@@ -46,9 +44,11 @@
       },
       "devDependencies": {
         "@lucide/svelte": "^1.94.0",
+        "@sveltejs/ts-content-mapper": "^0.2.1",
         "@types/howler": "^2.2.13",
         "@types/stats.js": "^0.17.4",
         "@types/three": "^0.187.0",
+        "svelte-check": "^4.8.1",
         "three": "^0.187.0",
       },
     },
