@@ -5,6 +5,7 @@ const SDK_URL = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
 function settingsOf(stored) {
     return { muted: stored?.muteAudio === true, chat: stored?.disableChat !== true };
 }
+/** CrazyGames: its page owns fullscreen, sets mute and chat from the player's CrazyGames settings, and wants names and chat filtered. */
 export class CrazyGamesPlatform extends Platform {
     constructor() {
         super(...arguments);
@@ -45,6 +46,7 @@ export class CrazyGamesPlatform extends Platform {
         Promise.resolve(sdk.ad.hasAdblock()).then((detected) => this.useAdblock(detected === true), () => { });
         return true;
     }
+    /** CrazyGames' own link, which opens the game on their site; the page's link while their SDK is unavailable. */
     inviteLink(code) {
         return this.loaded ? this.sdk.game.inviteLink({ [this.roomParam]: code }) : super.inviteLink(code);
     }
@@ -61,6 +63,7 @@ export class CrazyGamesPlatform extends Platform {
         }
         return link;
     }
+    /** A banner in the element with this id, sized in pixels, or responsive to the element without a size. */
     async requestBannerAd(id, width, height = width) {
         if (!(await this.ready))
             return false;
@@ -126,6 +129,7 @@ export class CrazyGamesPlatform extends Platform {
             this.sdk.game.setGameContext(context);
         }
     }
+    /** CrazyGames' login window; a login there also arrives through the auth listener, and signs in once. */
     async promptLogin() {
         let user;
         try {
@@ -148,6 +152,7 @@ export class CrazyGamesPlatform extends Platform {
             });
         });
     }
+    /** Who is signed in to CrazyGames, with the token their servers sign for them. Logging out reloads the page. */
     async readUser(user) {
         try {
             user ?? (user = await this.sdk.user.getUser());

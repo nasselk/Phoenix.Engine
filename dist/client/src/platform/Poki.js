@@ -2,6 +2,7 @@ import { warn } from "../../../shared/utils/logger";
 import { Platform } from "./Platform";
 import { loadScript } from "./script";
 const SDK_URL = "https://game-cdn.poki.com/scripts/v2/poki-sdk.js";
+/** Settles at once when the page has had a key press or a click, else at its first. */
 function firstInput() {
     if (navigator.userActivation?.hasBeenActive !== false) {
         return Promise.resolve();
@@ -17,18 +18,25 @@ function firstInput() {
             window.addEventListener(event, done, { capture: true });
     });
 }
+/**
+ * Poki: its page owns fullscreen, and the game keeps chat off and names filtered there. Gameplay reaches Poki from the
+ * player's first input on, and its invite links open the game on poki.com.
+ */
 export class PokiPlatform extends Platform {
     constructor() {
         super(...arguments);
         this.name = "poki";
         this.controls = new Set(["fullscreen", "chat", "profanityFilter"]);
+        /** Each room's link on poki.com, asked of Poki once the player is in it. */
         this.links = new Map();
+        /** Whether Poki was last told gameplay started: it takes each change once. */
         this.told = false;
         this.wanted = false;
     }
     get sdk() {
         return window.PokiSDK;
     }
+    /** A rejected `init` (an ad blocker, among others) leaves Poki not started: the game goes on without it. */
     async start() {
         if (!(await loadScript(SDK_URL))) {
             warn("Platform", "Poki SDK failed to load");
@@ -48,9 +56,11 @@ export class PokiPlatform extends Platform {
         void this.readUser();
         return true;
     }
+    /** Poki's link, which opens the game on poki.com in that room; the page's link until Poki has given one. */
     inviteLink(code) {
         return this.links.get(code) ?? super.inviteLink(code);
     }
+    /** Asks Poki for the room's link on poki.com, and returns it. */
     async setRoom(code, joinable = true) {
         const link = await super.setRoom(code, joinable);
         if (code === undefined || !(await this.ready))
@@ -69,6 +79,7 @@ export class PokiPlatform extends Platform {
         if (!started)
             this.sdk.gameLoadingFinished();
     }
+    /** Gameplay before the player's first input (a quick play on the first visit) reaches Poki at that input. */
     gameplay(playing) {
         this.wanted = playing;
         if (!playing) {
@@ -77,6 +88,7 @@ export class PokiPlatform extends Platform {
         }
         void firstInput().then(() => this.tell());
     }
+    /** Poki's login window, which reloads the page once the player has logged in. */
     async promptLogin() {
         try {
             await this.sdk.login();
@@ -109,6 +121,7 @@ export class PokiPlatform extends Platform {
             this.sdk.gameplayStop();
         }
     }
+    /** Who is logged in to Poki, with the token Poki signs for them. Poki reloads the page on every login, so this runs as it starts. */
     async readUser() {
         let user;
         try {

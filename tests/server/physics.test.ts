@@ -145,7 +145,7 @@ describe("PositionEntity bodies", () => {
 		const reads = spyOn(wall.body!, "translation");
 
 		wall.yaw = 1;
-		wall.position.x = 5;
+		wall.position.set(5, wall.position.y, wall.position.z);
 		room.update(1 / 60);
 		room.update(1 / 60);
 

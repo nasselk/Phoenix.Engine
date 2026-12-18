@@ -1,8 +1,13 @@
 import { get } from "../../../shared";
 import countries from "./countries.json";
+/** Every server of every mode and region, in one list. */
 export function listServers(servers) {
     return Object.values(servers).flatMap((regions) => Object.values(regions).flat());
 }
+/**
+ * The player's country, from Cloudflare's trace: the page's own when it is served by Cloudflare,
+ * cloudflare.com's otherwise. Undefined when it cannot be told.
+ */
 export async function getCountryCode(cloudflareHosted = false) {
     try {
         const response = await fetch(`${cloudflareHosted ? "" : "https://www.cloudflare.com"}/cdn-cgi/trace`);
@@ -13,11 +18,16 @@ export async function getCountryCode(cloudflareHosted = false) {
         return undefined;
     }
 }
+/** Great-circle distance between two points, in kilometres. */
 function distance([lat1, lon1], [lat2, lon2]) {
     const radians = Math.PI / 180;
     const a = 0.5 - Math.cos((lat2 - lat1) * radians) / 2 + (Math.cos(lat1 * radians) * Math.cos(lat2 * radians) * (1 - Math.cos((lon2 - lon1) * radians))) / 2;
     return 12742 * Math.asin(Math.sqrt(a));
 }
+/**
+ * Every server, nearest the player's country first: those in that country, then the others by distance, then those
+ * with no country. Servers as near as each other keep their order. In their own order when the player's country is unknown.
+ */
 export function rankServers(servers, country) {
     if (country === undefined) {
         return [...servers];
@@ -28,6 +38,12 @@ export function rankServers(servers, country) {
         .sort((a, b) => a.away - b.away)
         .map(({ server }) => server);
 }
+/**
+ * `rankServers`, then the servers at its head that share one country, the nearest to the player, are all pinged at once
+ * (`GET /ping`) and the first to answer goes first, the others keeping their place: two servers in one country, one on each
+ * coast, each get the players nearest it. The pings still out are cancelled. Pings only when the player's country is
+ * known and the nearest country has two servers or more; the order stays as ranked when none answers in `timeout`.
+ */
 export async function rankServersByLatency(servers, country, timeout = 2000) {
     const ranked = rankServers(servers, country);
     const nearestCountry = ranked[0]?.countryCode;
@@ -61,9 +77,14 @@ export async function rankServersByLatency(servers, country, timeout = 2000) {
         cancel.abort();
     }
 }
+/** The server whose country is nearest the player's; the first one when either is unknown. */
 export function closestServer(servers, country) {
     return rankServers(servers, country)[0];
 }
+/**
+ * The server with a room under that invite code, asking every server at once: the first to say it has
+ * it is the answer, without waiting for the rest. Undefined once every server said it has not.
+ */
 export async function findRoomServer(servers, code) {
     const asks = servers.map(async (server) => {
         const answer = await get(server.url, `/rooms/${encodeURIComponent(code)}`, { timeout: 3000, tries: 1 });

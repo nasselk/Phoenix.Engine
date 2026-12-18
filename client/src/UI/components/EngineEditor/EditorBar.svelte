@@ -1,7 +1,7 @@
-<script lang="ts" generics="T extends string">
+<script module lang="ts">
 	import type { Component } from "svelte";
 
-	interface Props {
+	export interface EditorBarProps<T extends string> {
 		/** What the bar is for, read by screen readers. */
 		label: string;
 		items: readonly { id: T; label: string; icon: Component<any> }[];
@@ -10,8 +10,10 @@
 		active: (id: T) => boolean;
 		onpick: (id: T) => void;
 	}
+</script>
 
-	const { label, items, mode, active, onpick }: Props = $props();
+<script lang="ts" generics="T extends string">
+	const { label, items, mode, active, onpick }: EditorBarProps<T> = $props();
 
 	const index = $derived(
 		mode === "one" ? items.findIndex((item) => active(item.id)) : -1,

@@ -1,4 +1,5 @@
 import { getContext, setContext, untrack } from "svelte";
+/** Each cell's default direction and layer, in reading order. */
 export const GRID_DEFAULTS = {
     top_left: { direction: "column", z: 1 },
     top_center: { direction: "row", z: 3 },
@@ -12,10 +13,12 @@ export const GRID_DEFAULTS = {
 };
 export const GRID_POSITIONS = Object.keys(GRID_DEFAULTS);
 const EDGES = { top: "flex-start", left: "flex-start", middle: "center", center: "center", bottom: "flex-end", right: "flex-end" };
+/** Pushes a cell's content toward its own corner or edge, whichever way the cell stacks it. */
 export function alignment(at, direction) {
     const [row, column] = at.split("_");
     return direction === "row" ? { justify: EDGES[column], align: EDGES[row] } : { justify: EDGES[row], align: EDGES[column] };
 }
+/** The `GridCell`s of one `GridLayout`, as their live props, in the order they were created. */
 export class GridRegistry {
     constructor() {
         this.cells = $state.raw([]);

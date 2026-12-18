@@ -3,10 +3,16 @@ import { World as BaseWorld } from "../../../shared/world/world";
 export class World extends BaseWorld {
     constructor() {
         super(...arguments);
+        /** This world in the scene: every entity's group goes in here. Whoever renders the world adds it to a scene. */
         this.group = new Group();
         this.serverTime = 0;
+        /** How many frames from the server this world has applied. */
         this.framesReceived = 0;
     }
+    /**
+     * Negative ids, for entities this client spawns itself. Replicated entities arrive with the
+     * server's positive ids, so the two ranges can never collide, and nothing here ever goes on the wire.
+     */
     allocateID() {
         return this.ids.allocateNegative();
     }
@@ -19,6 +25,14 @@ export class World extends BaseWorld {
         const entity = new Kind(this, this.context, options);
         return this.insert(kind, entity, options.id);
     }
+    /**
+     * Apply a frame from the server's `room.frame`: despawns, then spawns, then updates.
+     *
+     * Records carry no length, so each entity reads exactly what its server side wrote, and the next
+     * record starts where it stops. A spawn of a kind this build does not know, or an update for an
+     * entity this world does not have, leaves the rest of the frame unreadable, so both throw. Only the
+     * server's despawns remove a replicated entity: one destroyed here would break the next frame that updates it.
+     */
     sync(reader) {
         const registry = this.registry;
         this.framesReceived++;
@@ -42,6 +56,7 @@ export class World extends BaseWorld {
             }
             else {
                 existing?.destroy();
+                // Off the wire there are no options but the id: the entity's state arrives in deserialize.
                 const entity = new (registry.class(kind))(this, this.context, { id });
                 entity.deserialize(reader);
                 this.insert(kind, entity, id);

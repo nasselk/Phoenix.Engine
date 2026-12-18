@@ -1,15 +1,30 @@
 import { isTextField } from "../utils/textField";
 export class InputSystem {
     constructor(options) {
+        /**
+         * The physical keys currently held, as `KeyboardEvent.code` — never `key`.
+         *
+         * `key` is what the layout and the modifiers say the keystroke means, so it is the wrong handle
+         * for a binding twice over: WASD lands on the wrong physical keys on AZERTY, and holding a key
+         * across a Shift press turns "a" into "A", whose keyup then matches nothing and leaves the key
+         * stuck down forever. `code` is the position on the keyboard and never changes mid-press.
+         */
         this.pressedCodes = new Set();
+        /** action → its codes, in bind order. */
         this.actions = new Map();
+        /** code → the actions it triggers, so dispatch never scans the bindings. */
         this.bindings = new Map();
+        /** action → how many of its codes are held, so `isActionRunning` is a lookup instead of a scan. */
         this.held = new Map();
         this.listeners = {
             start: new Map(),
             stop: new Map(),
             press: [],
         };
+        /**
+         * The handlers as `window` knows them. `removeEventListener` matches on identity, so binding at
+         * registration time would hand it a wrapper that nothing can ever name again.
+         */
         this.handlers = {
             keydown: (event) => this.keyDown(event),
             keyup: (event) => this.release(event.code, event),
@@ -24,6 +39,10 @@ export class InputSystem {
             this.mapActionToKeys(action, ...binds[action]);
         }
     }
+    /**
+     * Starts listening. Mouse buttons are bound only where they go down on `element` (the engine passes
+     * its view), and are let go of anywhere, so a button released over the interface still stops.
+     */
     init(element = window) {
         if (this.initialized) {
             throw new Error("InputSystem is already initialized");
@@ -36,9 +55,16 @@ export class InputSystem {
         window.addEventListener("blur", this.handlers.blur);
         this.initialized = true;
     }
+    /**
+     * Binds physical keys to an action, after the ones it already has. Live: every existing subscriber
+     * follows the new keys, because callbacks are held against the action, not its keys.
+     *
+     * @param codes `KeyboardEvent.code`s — "Space", "KeyW", "ArrowUp" — or "Pointer0" for a mouse button.
+     */
     mapActionToKeys(action, ...codes) {
         const bound = this.codesOf(action);
         for (const code of codes) {
+            // Binding the same key twice would fire every callback twice and leave `held` permanently above zero.
             if (bound.includes(code)) {
                 continue;
             }
@@ -50,12 +76,14 @@ export class InputSystem {
             else {
                 actions.push(action);
             }
+            // Bound while already held: count it now, or `held` stays one press behind until it is released.
             if (this.pressedCodes.has(code)) {
                 this.held.set(action, (this.held.get(action) ?? 0) + 1);
             }
         }
         return this;
     }
+    /** Removes those keys from an action, or every key it has when none are given. Its subscribers stay. */
     unmapActionFromKeys(action, ...codes) {
         const bound = this.codesOf(action);
         for (const code of codes.length === 0 ? [...bound] : codes) {
@@ -69,18 +97,22 @@ export class InputSystem {
             if (actions.length === 0) {
                 this.bindings.delete(code);
             }
+            // Unbound mid-press: the release that would have decremented it will never look here again.
             if (this.pressedCodes.has(code)) {
                 this.held.set(action, Math.max((this.held.get(action) ?? 0) - 1, 0));
             }
         }
         return this;
     }
+    /** Runs `cb` when any key bound to the action goes down. @returns Unsubscribe function. */
     onActionStart(action, cb) {
         return this.subscribe(this.listeners.start, action, cb);
     }
+    /** Runs `cb` when a held key bound to the action goes up, or the window loses focus with it down. @returns Unsubscribe function. */
     onActionStop(action, cb) {
         return this.subscribe(this.listeners.stop, action, cb);
     }
+    /** Runs `cb` on every key or mouse button press, bound or not, outside text fields. @returns Unsubscribe function. */
     onPressInput(cb) {
         this.listeners.press.push(cb);
         return () => {
@@ -90,12 +122,15 @@ export class InputSystem {
             }
         };
     }
+    /** Whether any key bound to the action is held. */
     isActionRunning(action) {
         return (this.held.get(action) ?? 0) > 0;
     }
+    /** Whether a physical key or mouse button is down, by `KeyboardEvent.code` or "Pointer0". */
     isInputPressed(code) {
         return this.pressedCodes.has(code);
     }
+    /** Whether a key event types a character. Uses `key`, not `code`: it asks what was typed, not which key was struck. */
     isPrintableKey(event) {
         if (event.metaKey || (event.altKey && event.key !== "AltGraph")) {
             return false;
@@ -127,11 +162,15 @@ export class InputSystem {
         };
     }
     keyDown(event) {
+        // Typing into a text field is not playing: the keys go to the field, not to the actions. The
+        // keyup still goes through, so a key held before the field took focus is released.
         if (!event.repeat && !isTextField(event.target)) {
             this.press(event.code, event);
         }
     }
     press(code, event) {
+        // A key already down cannot go down again: OS-level repeats and refocus replays would
+        // otherwise double-count it and fire start twice for one press.
         if (this.pressedCodes.has(code)) {
             return;
         }
@@ -153,16 +192,22 @@ export class InputSystem {
     }
     dispatch(callbacks, event) {
         if (callbacks !== undefined && callbacks.length > 0) {
+            // Copied so a callback may unsubscribe itself, or another, without the loop skipping one.
             for (const cb of [...callbacks]) {
                 cb(event);
             }
         }
     }
+    /** Releases every held key, firing each action's stop: a key held while the window loses focus never gets its keyup. */
     releaseAll() {
         for (const code of [...this.pressedCodes]) {
             this.release(code, this.syntheticEvent(code, "keyup"));
         }
     }
+    /**
+     * A mouse button as a keyboard event, so one binding table covers both. Routed here rather than
+     * dispatched at `window`, where every other keydown listener on the page would see it.
+     */
     syntheticEvent(code, type) {
         return new KeyboardEvent(type, { key: code, code });
     }
@@ -175,6 +220,8 @@ export class InputSystem {
         this.element?.removeEventListener("mousedown", this.handlers.mousedown);
         window.removeEventListener("mouseup", this.handlers.mouseup);
         window.removeEventListener("blur", this.handlers.blur);
+        // Callbacks are game code and pressed keys are stale once the keyboard is no longer watched.
+        // The bindings are configuration, so a destroyed system can be init()ed again as it was.
         this.listeners.start.clear();
         this.listeners.stop.clear();
         this.listeners.press.length = 0;

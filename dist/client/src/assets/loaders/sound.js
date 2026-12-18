@@ -1,5 +1,6 @@
 import { Howl } from "howler";
 export class SoundLoader {
+    /** Resolves once the sound can play, and rejects with the reason when none of its files load. */
     load(source) {
         const { src, ...options } = typeof source === "string" ? { src: source } : source;
         return new Promise((resolve, reject) => {

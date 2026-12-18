@@ -12,8 +12,16 @@ const EDITOR_AXES = {
     "-y": new Vector3(0, -1, 0),
     "-z": new Vector3(0, 0, -1),
 };
+/** Seconds a click on the gizmo takes to swing the camera round. */
 const SNAP_DURATION = 0.25;
+/** How far the game camera's outline reaches while the editor flies its own, in units: its real far plane is too far to see the shape. */
 const FRUSTUM_LENGTH = 6;
+/**
+ * The outline at unit size, in the camera's own space: an edge from the camera to each corner of a
+ * rectangle one unit ahead, then the rectangle, clockwise from the top left. 8 segments, 16 points.
+ * Stretched to the game camera's field of view and FRUSTUM_LENGTH through its matrix.
+ */
+// biome-ignore format: one segment per line
 const FRUSTUM_POINTS = new Float32Array([
     0, 0, 0, -1, 1, -1,
     0, 0, 0, 1, 1, -1,
@@ -24,6 +32,7 @@ const FRUSTUM_POINTS = new Float32Array([
     1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, 1, -1,
 ]);
+/** Radians the camera orbits per pixel dragged on the gizmo, which is small, so faster than a drag in the scene. */
 const GIZMO_ORBIT_SPEED = 0.012;
 const SCALE = new Vector3();
 export class EditorView extends Group {
@@ -34,6 +43,7 @@ export class EditorView extends Group {
         this.wireframe = false;
         this.statsShown = true;
         this.shadows = true;
+        /** The lights `toggleShadows` stopped casting, which are exactly the ones it gives their shadows back to. */
         this.shadowless = new Set();
         this.lastFrames = 0;
         this.lastSample = 0;
@@ -47,6 +57,8 @@ export class EditorView extends Group {
         this.add(this.plane, this.grid, this.axes, this.frustum);
     }
     async init(stats) {
+        // const module = await import("stats.js");
+        // const Stats = module.default;
         this.stats.frames = new Stats();
         this.stats.ms = new Stats();
         this.stats.memory = new Stats();
@@ -107,6 +119,10 @@ export class EditorView extends Group {
             this.lastSample = now;
         }));
     }
+    /**
+     * Fly the editor's camera with WASD, Shift and the arrows, from where the game's camera is, or go back
+     * to the game's camera. The game's camera keeps following its target meanwhile, outlined by `frustum`.
+     */
     fly(enabled = !this.isFlying) {
         const { renderer } = this.context;
         const { camera } = this;
@@ -124,9 +140,11 @@ export class EditorView extends Group {
             renderer.activeCamera = renderer.camera;
         }
     }
+    /** Whether the editor's camera is the one drawn. */
     get isFlying() {
         return this.context.renderer.activeCamera === this.camera;
     }
+    /** The camera drawn right now: the editor's while it flies, the game's otherwise. What the navigation gizmo shows and turns. */
     get activeCamera() {
         return this.context.renderer.activeCamera;
     }
@@ -141,29 +159,39 @@ export class EditorView extends Group {
     key(code) {
         return this.context.inputs.isInputPressed(code) ? 1 : 0;
     }
+    /** Flies free: right drag or one finger looks around in place, left drag or two fingers slide it, the wheel or a pinch zooms its lens, and it can look straight down. */
     static createCamera() {
         return new Camera({ turnsAbout: "eye", zoomMode: "lens", panning: true, turnButton: 2, panButton: 0, minPitch: -Math.PI / 2, maxPitch: Math.PI / 2 });
     }
+    /** The game camera's outline, built once at unit size: `outline` only places and stretches it. */
     static createFrustum() {
         const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(FRUSTUM_POINTS, 3));
         const frustum = new LineSegments(geometry, new LineBasicMaterial({ color: 0xffaa00 }));
         frustum.visible = false;
         frustum.frustumCulled = false;
+        // Placed in the world as the game's camera is, whatever this view's own transform.
         frustum.matrixAutoUpdate = false;
         frustum.matrixWorldAutoUpdate = false;
         return frustum;
     }
+    /** Match the outline to where the game's camera is and what it shows. */
     outline() {
         const game = this.context.renderer.camera;
         const height = Math.tan((game.fov * Math.PI) / 360) * FRUSTUM_LENGTH;
         this.frustum.matrixWorld.compose(game.position, game.quaternion, SCALE.set(height * game.aspect, height, FRUSTUM_LENGTH));
     }
+    /** Swing the drawn camera round to look at the scene from that side, like a click on a ball of Blender's gizmo. */
     viewFrom(axis) {
         this.activeCamera.lookFrom(EDITOR_AXES[axis], SNAP_DURATION);
     }
+    /** Orbit the drawn camera by a drag of so many pixels on the gizmo. Stops a swing in progress. */
     orbit(x, y) {
         this.activeCamera.orbit(-x * GIZMO_ORBIT_SPEED, y * GIZMO_ORBIT_SPEED);
     }
+    /**
+     * Turn every shadow in the scene off, or back on. Off, each light casting one stops and is remembered;
+     * on, those lights cast again, and only those, so a light the game keeps dark stays dark.
+     */
     toggleShadows(enabled = !this.shadows) {
         if (enabled === this.shadows) {
             return;
@@ -184,15 +212,18 @@ export class EditorView extends Group {
             });
         }
     }
+    /** Show or hide the floor, its grid and the axes. */
     toggleGrid(enabled = !this.grid.visible) {
         this.plane.visible = this.grid.visible = this.axes.visible = enabled;
     }
+    /** Show or hide the FPS, ping, bandwidth and TPS panels. */
     toggleStats(enabled = !this.statsShown) {
         this.statsShown = enabled;
         for (const panel of Object.values(this.stats)) {
             panel.dom.style.display = enabled ? "" : "none";
         }
     }
+    /** Draws every mesh in the scene as its triangles, except the editor's own and text. */
     toggleWireframe(enabled = !this.wireframe) {
         this.wireframe = enabled;
         if (enabled) {

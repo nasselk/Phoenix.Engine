@@ -1,7 +1,9 @@
 {
 	"extends": "../tsconfig.json",
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"moduleResolution": "bundler",
+		"removeComments": false,
 		"tsBuildInfoFile": "../dist/client.tsconfig.tsbuildinfo",
 		"rootDir": "../",
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],

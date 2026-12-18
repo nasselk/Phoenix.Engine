@@ -2,6 +2,7 @@ import { warn } from "../../../shared/utils/logger";
 import { Timeout } from "../../../shared/utils/timers/timer";
 import { Platform } from "./Platform";
 import { loadScript } from "./script";
+/** NitroPay's banner ads, on the game's own site. Never detected: pass it as `createPlatform`'s `fallback`. */
 export class NitroPlatform extends Platform {
     constructor(options) {
         super(options);
@@ -26,6 +27,7 @@ export class NitroPlatform extends Platform {
         }
         return true;
     }
+    /** Shows a banner of this size in the element with this id: true once NitroPay has rendered it. */
     async requestBannerAd(id, width, height) {
         if (!(await this.ready))
             return false;
@@ -62,6 +64,7 @@ export class NitroPlatform extends Platform {
             this.nitro.createAd(id, { sizes: [[width, height]], report: { enabled: false, icon: false, wording: "Report Ad", position: "bottom-right" } });
         });
     }
+    /** Empties the banner in the element with this id; NitroPay has no call to remove them all. */
     async clearBannerAd(id) {
         if (id !== undefined)
             document.querySelector(`#${id}`)?.replaceChildren();

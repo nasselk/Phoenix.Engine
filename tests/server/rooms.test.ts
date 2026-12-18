@@ -190,6 +190,6 @@ describe("World spawn", () => {
 		expect(() => room.spawn("box", { id: box.id })).toThrow();
 		expect(() => room.spawn("box", { id: 0 })).toThrow();
 		expect(() => room.spawn("box", { id: 70000 })).toThrow();
-		expect(room.get(box.id)).toBe(box);
+		expect(room.get(box.id, "box")).toBe(box);
 	});
 });

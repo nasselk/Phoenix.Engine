@@ -1,5 +1,10 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial } from "three";
 import { FADE, FOLLOW_VERTEX, fadeUniforms } from "./shaders";
+/**
+ * A floor grid on the XZ plane that never runs out: the plane follows the camera in the vertex
+ * shader, and the lines are computed from world position so they stay put while it moves.
+ * `fwidth` keeps lines a constant pixel width, and the distance fade hides the horizon.
+ */
 export class InfiniteGrid extends Mesh {
     constructor({ minorSize = 2, majorSize = 10, color = 0x9a9a9a, minorOpacity = 0.5, fadeDistance = 200, fadeStrength = 2 } = {}) {
         const material = new ShaderMaterial({
@@ -14,7 +19,7 @@ export class InfiniteGrid extends Mesh {
                 ...fadeUniforms(fadeDistance, fadeStrength),
             },
             vertexShader: FOLLOW_VERTEX,
-            fragmentShader: `
+            fragmentShader: /* glsl */ `
 				${FADE}
 				uniform float uMinorSize, uMajorSize, uMinorOpacity;
 				uniform vec3 uColor;
@@ -38,6 +43,7 @@ export class InfiniteGrid extends Mesh {
         this.rotation.x = -Math.PI / 2;
         this.frustumCulled = false;
     }
+    /** Uniforms, for tweaking the grid after construction. */
     get uniforms() {
         return this.material.uniforms;
     }

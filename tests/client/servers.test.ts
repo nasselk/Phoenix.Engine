@@ -52,7 +52,7 @@ describe("rankServersByLatency", () => {
 	const delays: Record<string, number> = { "https://us1.example": 60, "https://us2.example": 10 };
 
 	const serve = () =>
-		spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+		spyOn(globalThis, "fetch").mockImplementation((async (input: URL | RequestInfo) => {
 			const url = String(input);
 			const delay = Object.entries(delays).find(([origin]) => url.startsWith(origin))?.[1];
 
@@ -63,7 +63,7 @@ describe("rankServersByLatency", () => {
 			await Bun.sleep(delay);
 
 			return Response.json("pong");
-		});
+		}) as typeof fetch);
 
 	test("puts the first of the nearest country's servers to answer first, the rest in place", async () => {
 		const fetch = serve();
@@ -108,11 +108,11 @@ describe("getCountryCode", () => {
 
 describe("findRoomServer", () => {
 	test("answers with the server that has the room, and undefined when none has it", async () => {
-		spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+		spyOn(globalThis, "fetch").mockImplementation((async (input: URL | RequestInfo) => {
 			const url = String(input);
 
 			return url.startsWith(virginia.url) && url.includes("/rooms/ABCD") ? Response.json({ players: 2, maxPlayers: 8, public: false }) : new Response("Not found", { status: 404 });
-		});
+		}) as typeof fetch);
 
 		expect(await findRoomServer([paris, virginia, tokyo], "ABCD")).toBe(virginia);
 		expect(await findRoomServer([paris, virginia, tokyo], "ZZZZ")).toBeUndefined();

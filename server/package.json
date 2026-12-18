@@ -5,7 +5,7 @@
 	"private": true,
 	"description": "Typescript multiplayer game server",
 	"scripts": {
-		"build": "tsc",
+		"build": "bun run --bun tsc",
 		"types:check": "bun check"
 	}
 }

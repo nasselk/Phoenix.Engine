@@ -1,8 +1,14 @@
 import { type BufferGeometry, type Camera, type ColorRepresentation, type Group, type Material, type Mesh, type Scene, type WebGLRenderer } from "three";
 import type { AssetLoader } from "../assets/AssetManager";
 type Length = number | `${number}%`;
+/**
+ * Everything troika lays text out and draws it with. Declared here rather than taken from troika,
+ * which ships no types — and these are accessors on troika's prototype, so they are typed through
+ * this interface and never redeclared as fields, which would shadow the setters that trigger a sync.
+ */
 export interface TextProperties {
     text: string;
+    /** A .ttf, .otf or .woff URL. Left null, glyphs come from the unicode font fallback, which covers every script. */
     font: string | null;
     fontSize: number;
     fontWeight: number | "normal" | "bold";
@@ -41,33 +47,52 @@ export interface TextProperties {
     debugSDF: boolean;
 }
 interface TroikaTextInstance extends Mesh, TextProperties {
+    /** Lays the text out again if anything changed. Rendering does this on its own; call it to have the result sooner. */
     sync(callback?: () => void): void;
     dispose(): void;
     hasOutline(): boolean;
 }
 export type TextOptions = Partial<TextProperties> & {
+    /** Always face the camera drawing it, like a sprite. */
     readonly billboard?: boolean;
 };
 export type TextConfig = {
     readonly defaultFontURL?: string;
+    /** Where the unicode fallback fonts are fetched from instead of the public CDN, to self-host them. */
     readonly unicodeFontsURL?: string;
     readonly sdfGlyphSize?: number;
     readonly useWorker?: boolean;
 };
 declare const Text_base: new () => TroikaTextInstance;
+/**
+ * Crisp text in the scene at any distance or zoom: glyphs are signed distance fields laid out in a
+ * worker, drawn by troika-three-text. It is a mesh like any other, so it is added to a group, moves
+ * with it and hides behind whatever is in front of it.
+ */
 export declare class Text extends Text_base {
     billboard: boolean;
     constructor(text?: string, { billboard, ...options }?: TextOptions);
     onBeforeRender(renderer: WebGLRenderer, scene: Scene, camera: Camera, geometry: BufferGeometry, material: Material, group: Group): void;
+    /** Take it out of the scene and free its geometry. */
     destroy(): void;
 }
+/** Fetch a font and build the glyphs for these characters ahead of time, so the first text using them is not a frame late. */
 export declare function preloadFont(font?: string, characters?: string | readonly string[]): Promise<void>;
 declare module "../assets/AssetCache" {
     interface AssetKinds {
+        /** A font's URL, once it is fetched and these characters are laid out, to hand to `Text` as `font`. */
         font: string;
     }
 }
+/**
+ * Loads fonts through the asset manager, so they count toward its progress:
+ *
+ *   engine.assets.register("font", fontLoader());
+ *   await engine.assets.load("font", "ui", "/fonts/Inter.woff");
+ *   new Text("Hello", { font: engine.assets.get("font", "ui") });
+ */
 export declare function fontLoader(characters?: string | readonly string[]): AssetLoader<string>;
+/** Settings every text shares. Only takes effect before the first text is laid out. */
 export declare function configureText(config: TextConfig): void;
 export {};
 //# sourceMappingURL=Text.d.ts.map

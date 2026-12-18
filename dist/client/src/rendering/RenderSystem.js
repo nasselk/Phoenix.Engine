@@ -12,9 +12,11 @@ export var RenderSystemState;
     RenderSystemState[RenderSystemState["INITIALIZED"] = 2] = "INITIALIZED";
     RenderSystemState[RenderSystemState["DESTROYED"] = 3] = "DESTROYED";
 })(RenderSystemState || (RenderSystemState = {}));
+/** The three.js renderer: the canvas, the WebGL or WebGPU context, the scene and the cameras. */
 export class RenderSystem extends EventEmitter {
     constructor(assets, view) {
         super();
+        /** The canvas's shape at the last resize, which a camera made active is fitted to. */
         this.aspect = 1;
         this.view = view ?? this.createRenderingView();
         this.initialized = RenderSystemState.NULL;
@@ -26,6 +28,11 @@ export class RenderSystem extends EventEmitter {
         this.batcher = new Batcher();
         this.camera.connect(this.canvas);
     }
+    /**
+     * The camera the scene is drawn from, and the only one that hears the canvas's mouse and touch:
+     * `camera` until something else is set, such as the editor's flying camera. Set `camera` back to
+     * return to the game's view.
+     */
     get activeCamera() {
         return this.active;
     }
@@ -38,6 +45,12 @@ export class RenderSystem extends EventEmitter {
         camera.connect(this.canvas);
         camera.fit(this.aspect);
     }
+    /**
+     * Initializes the renderer with the provided settings and prepares it for rendering.
+     * @param settings
+     *
+     * @returns A promise that resolves when the renderer is initialized and ready to use.
+     */
     async init(settings = {}) {
         if (this.initialized !== RenderSystemState.NULL) {
             throw new Error("Renderer is already initialized or destroyed");
@@ -61,10 +74,18 @@ export class RenderSystem extends EventEmitter {
         log("Renderer", `Successfully initialized the ${this.backend} renderer`);
         return this.internals;
     }
+    /**
+     * The main rendering function that is called on each animation frame. It calculates the time delta since the last frame, runs any registered timers, and renders the scene using the renderer.
+     *
+     * @param now Optional current timestamp in milliseconds, typically provided by requestAnimationFrame.
+     * @returns The time taken to execute the rendering function in milliseconds.
+     * @throws Error if the renderer is not initialized. Call init() before starting the rendering loop.
+     */
     render(deltaTime, now = performance.now()) {
         if (this.initialized !== RenderSystemState.INITIALIZED) {
             throw new Error("Renderer is not initialized. Call init() before starting the rendering loop.");
         }
+        // Emit the render event, allowing external listeners to perform actions before the scene is rendered.
         this.emit("render", deltaTime, now);
         this.camera.update(deltaTime);
         if (this.active !== this.camera) {
@@ -72,6 +93,12 @@ export class RenderSystem extends EventEmitter {
         }
         this.internals.render(this.scene, this.active);
     }
+    /**
+     * Sets the fullscreen mode of the application.
+     *
+     * @param fullScreen Whether to enable fullscreen mode - Toggles by default.
+     * @returns A promise resolving to the current instance of the RenderSystem.
+     */
     async setFullscreen(fullScreen = !this.isFullscreen) {
         if (fullScreen === this.isFullscreen) {
             return this;
@@ -88,8 +115,17 @@ export class RenderSystem extends EventEmitter {
         }
         return this;
     }
+    /**
+     * Creates a new HTML canvas element for rendering, with the specified width and height. The canvas is styled to be fixed, fullscreen, and positioned behind other elements.
+     *
+     * @param width The width of the canvas.
+     * @param height The height of the canvas.
+     *
+     * @returns The created canvas element.
+     */
     createRenderingView(width = "100%", height = "100%") {
         const canvas = document.createElement("canvas");
+        // Fullscreen canvas
         canvas.id = "engine-canvas";
         canvas.style.position = "fixed";
         canvas.style.top = "0";
@@ -98,6 +134,7 @@ export class RenderSystem extends EventEmitter {
         canvas.style.height = height;
         return canvas;
     }
+    /** What draws: "WebGL", "WebGPU", or "WebGPU (WebGL 2)" when WebGPU was asked for on a browser without it. */
     get backend() {
         if (this.internals instanceof WebGLRenderer) {
             return "WebGL";
@@ -122,9 +159,14 @@ export class RenderSystem extends EventEmitter {
         await renderer.init();
         return renderer;
     }
+    /** Whether there is a context to draw with: false before `init` and after `destroy`. */
     get ready() {
         return this.initialized === RenderSystemState.INITIALIZED;
     }
+    /**
+     * Match the drawing buffer to the canvas, at the current `resolution`. Called on its own whenever
+     * the canvas changes size; a game calls it after changing the resolution.
+     */
     resize(width, height = width) {
         if (this.initialized !== RenderSystemState.INITIALIZED) {
             throw new Error("Renderer is not initialized. Call init() before starting the rendering loop.");
@@ -163,39 +205,67 @@ export class RenderSystem extends EventEmitter {
         this.emit("destroy");
         this.removeAllListeners();
     }
+    /**
+     * Sets the HTML canvas element used for rendering. When a new canvas is set, it adds an event listener to handle resizing of the canvas.
+     */
     set view(value) {
         if (value !== this.canvas) {
             this.canvas = value;
             this.observer?.disconnect();
             this.observer?.observe(value);
+            // The constructor sets the first view before the camera exists; any later one takes the active camera with it.
             if (this.active !== undefined) {
                 this.active.connect(value);
             }
         }
     }
+    /**
+     * Gets the HTML canvas element used for rendering. This allows access to the underlying canvas for further customization or manipulation.
+     */
     get view() {
         return this.canvas;
     }
+    /**
+     * Sets the visibility of the canvas element. When set to true, the canvas is displayed; when set to false, the canvas is hidden.
+     */
     set visible(value) {
         this.canvas.style.display = value ? "block" : "none";
     }
+    /**
+     * Gets the visibility of the canvas element. Returns true if the canvas is currently displayed, and false if it is hidden.
+     */
     get visible() {
         return this.canvas.style.display !== "none";
     }
+    /**
+     * Sets the width of the canvas element. The width is specified as a string, allowing for CSS units (e.g., "100%", "800px").
+     */
     set width(value) {
         this.canvas.style.width = value;
     }
+    /**
+     * Gets the width of the canvas element in pixels. This value is derived from the bounding rectangle of the canvas, providing the actual rendered width on the screen.
+     */
     get width() {
         const bounds = this.canvas.getBoundingClientRect();
         return bounds.width;
     }
+    /**
+     * Sets the height of the canvas element. The height is specified as a string, allowing for CSS units (e.g., "100%", "600px").
+     */
     set height(value) {
         this.canvas.style.height = value;
     }
+    /**
+     * Gets the height of the canvas element in pixels. This value is derived from the bounding rectangle of the canvas, providing the actual rendered height on the screen.
+     */
     get height() {
         const bounds = this.canvas.getBoundingClientRect();
         return bounds.height;
     }
+    /**
+     * Checks if the application is currently in fullscreen mode.
+     */
     get isFullscreen() {
         return document.fullscreenElement !== null;
     }

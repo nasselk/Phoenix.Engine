@@ -1,8 +1,20 @@
 import { isTextField } from "./utils/textField";
+/** Zoom shortcuts, on every layout: ctrl/⌘ with plus, minus or zero. */
 const ZOOM_KEYS = new Set(["+", "-", "=", "_", "0"]);
+/** The keys a browser scrolls the page with, by `KeyboardEvent.key`. */
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "PageUp", "PageDown", "Home", "End"]);
+/** What a click presses without needing focus afterwards. */
 const PRESSABLE = "button, [role='button'], a";
 const VIEWPORT = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+/**
+ * What native.css cannot do on its own. Call it once the page exists, and keep what it hands back to
+ * put every one of these behaviours back:
+ *
+ *   const stop = native();
+ *
+ * Everything is on unless it is turned off, and a text field is left alone throughout: its menu, its
+ * selection and its own drag still work.
+ */
 export function native(options = {}) {
     const target = options.target ?? document;
     const undo = [];
@@ -25,9 +37,11 @@ export function native(options = {}) {
         });
     }
     if (options.zoom !== false) {
+        // Safari's pinch, which it reports as gestures of its own rather than as touches.
         for (const gesture of ["gesturestart", "gesturechange", "gestureend"]) {
             on(gesture, (event) => event.preventDefault());
         }
+        // Ctrl with the wheel is how a desktop browser zooms, and a trackpad pinch arrives as one too.
         on("wheel", (event) => {
             if (event.ctrlKey) {
                 event.preventDefault();

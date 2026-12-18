@@ -5,6 +5,7 @@ import { PokiPlatform } from "./Poki";
 function onDomain(hostname, domain) {
     return hostname === domain || hostname.endsWith(`.${domain}`);
 }
+/** The platform this page runs on, from its address: its domain (MSN: the parameter it opens games with), or `?crazygames=true`, `?poki=true` or `?msn=true` to try one elsewhere. */
 export function detectPlatform(location = window.location) {
     const params = new URLSearchParams(location.search);
     if (params.get("crazygames") === "true" || onDomain(location.hostname, "crazygames.com")) {
@@ -18,6 +19,7 @@ export function detectPlatform(location = window.location) {
     }
     return "default";
 }
+/** The platform this page runs on (the fallback on the game's own site), made but not started: subscribe to its events, then `init` it. */
 export function createPlatform(options = {}) {
     switch (options.platform ?? detectPlatform()) {
         case "crazygames":

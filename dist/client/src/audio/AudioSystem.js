@@ -10,11 +10,20 @@ export var AudioSystemState;
     AudioSystemState[AudioSystemState["INITIALIZED"] = 2] = "INITIALIZED";
     AudioSystemState[AudioSystemState["DESTROYED"] = 3] = "DESTROYED";
 })(AudioSystemState || (AudioSystemState = {}));
+/** The gestures a browser lets resume an audio context: a tap lifted (iOS needs `touchend`), a click, a key. */
 const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"];
+/**
+ * Plays sounds, and holds the volume, the mute and the audio context. Sounds are loaded through
+ * the asset manager, as the `sound` kind, and played by the id they were loaded under:
+ *
+ *   await engine.assets.load("sound", "jump", "/sounds/jump.webm");
+ *   engine.audio.play("jump");
+ */
 export class AudioSystem extends EventEmitter {
     constructor(assets) {
         super();
         this.assets = assets;
+        /** iOS suspends the audio context when the page goes to the background or a call comes in, and lets it resume only inside a gesture: every one resumes it, not just the first. */
         this.wake = () => {
             resumeAudio(Howler.ctx);
         };
@@ -26,6 +35,7 @@ export class AudioSystem extends EventEmitter {
             throw new Error("AudioSystem is already initialized or destroyed");
         }
         this.initialized = AudioSystemState.INITIALIZING;
+        // Apply initial settings
         if (settings.globalVolume !== undefined)
             this.volume = settings.globalVolume;
         if (settings.muteInitial !== undefined)
@@ -37,6 +47,14 @@ export class AudioSystem extends EventEmitter {
         this.initialized = AudioSystemState.INITIALIZED;
         this.emit("init");
     }
+    /**
+     * Plays a previously loaded sound.
+     *
+     * @param id The unique identifier of the sound.
+     * @param spriteId Optional sprite identifier if playing a specific audio sprite.
+     * @returns The specific playback ID of the sound, or undefined if the sound wasn't found.
+     * @throws Error if the audio system is not initialized.
+     */
     play(id, spriteId) {
         this.assertInitialized();
         const sound = this.assets.get("sound", id);
@@ -48,6 +66,12 @@ export class AudioSystem extends EventEmitter {
         this.emit("play", id, playbackId);
         return playbackId;
     }
+    /**
+     * Pauses a currently playing sound. If no ID is provided, pauses all sounds.
+     *
+     * @param id The unique identifier of the sound.
+     * @param playbackId Optional specific playback ID to pause.
+     */
     pause(id, playbackId) {
         this.assertInitialized();
         if (id) {
@@ -58,12 +82,19 @@ export class AudioSystem extends EventEmitter {
             }
         }
         else {
+            // Pause globally if no ID is passed
             for (const [soundId, howl] of this.assets.cache.entries("sound")) {
                 howl.pause();
                 this.emit("pause", soundId, -1);
             }
         }
     }
+    /**
+     * Stops a currently playing sound entirely. If no ID is provided, stops all sounds.
+     *
+     * @param id The unique identifier of the sound.
+     * @param playbackId Optional specific playback ID to stop.
+     */
     stop(id, playbackId) {
         this.assertInitialized();
         if (id) {
@@ -87,25 +118,44 @@ export class AudioSystem extends EventEmitter {
         for (const type of WAKE_EVENTS) {
             window.removeEventListener(type, this.wake, { capture: true });
         }
+        // The sounds themselves are the asset cache's, and are unloaded with it.
         Howler.stop();
         await Howler.ctx?.suspend();
         this.initialized = AudioSystemState.DESTROYED;
         this.emit("destroy");
+        // Clean up event listeners from the base class
         this.removeAllListeners();
     }
+    /**
+     * Sets the global master volume for all sounds.
+     *
+     * @param value A number from 0.0 to 1.0.
+     */
     set volume(value) {
+        // Clamp between 0 and 1
         const clamped = Math.max(0, Math.min(1, value));
         Howler.volume(clamped);
         this.emit("volume", clamped);
     }
+    /**
+     * Gets the current global master volume.
+     */
     get volume() {
         return Howler.volume();
     }
+    /**
+     * Mutes or unmutes all sounds globally.
+     */
     set muted(value) {
         Howler.mute(value);
         this.emit("mute", value);
     }
+    /**
+     * Checks if the global audio is currently muted.
+     */
     get muted() {
+        // howler.js doesn't natively expose a getter for mute state easily,
+        // so we check if the internal _muted flag is true.
         return Howler._muted;
     }
     assertInitialized() {

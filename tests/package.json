@@ -1,0 +1,9 @@
+{
+	"type": "module",
+	"name": "phoenix.engine.tests",
+	"private": true,
+	"description": "Typescript multiplayer game engine tests",
+	"scripts": {
+		"types:check": "bun check"
+	}
+}

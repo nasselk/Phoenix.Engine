@@ -18,7 +18,7 @@ export class AxisLines extends LineSegments {
             transparent: true,
             depthWrite: false,
             uniforms: fadeUniforms(fadeDistance, fadeStrength),
-            vertexShader: `
+            vertexShader: /* glsl */ `
 				uniform float uFadeDistance;
 				attribute vec3 color;
 				varying vec3 vColor;
@@ -31,7 +31,7 @@ export class AxisLines extends LineSegments {
 					vColor = color;
 					gl_Position = projectionMatrix * viewMatrix * world;
 				}`,
-            fragmentShader: `
+            fragmentShader: /* glsl */ `
 				${FADE}
 				varying vec3 vColor;
 				varying vec3 vWorld;

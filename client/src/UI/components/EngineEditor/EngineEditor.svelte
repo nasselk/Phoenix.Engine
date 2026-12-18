@@ -1,4 +1,5 @@
 <script module lang="ts">
+	export type { EditorState, EditorTool, EngineEditorProps } from "./EngineEditor.types";
 	export { bindEditor, editor } from "./state.svelte";
 </script>
 
@@ -7,7 +8,7 @@
 	import Video from "@lucide/svelte/icons/video";
 	import MousePointer2 from "@lucide/svelte/icons/mouse-pointer-2";
 	import Move3d from "@lucide/svelte/icons/move-3d";
-	import Trash2 from "@lucide/svelte/icons/trash-2";
+	import Trash from "@lucide/svelte/icons/trash";
 	import Box from "@lucide/svelte/icons/box";
 	import Grid3x3 from "@lucide/svelte/icons/grid-3x3";
 	import Activity from "@lucide/svelte/icons/activity";
@@ -28,7 +29,7 @@
 		{ id: "camera", label: "Free camera", icon: Video },
 		{ id: "select", label: "Select", icon: MousePointer2 },
 		{ id: "move", label: "Move and rotate", icon: Move3d },
-		{ id: "remove", label: "Remove", icon: Trash2 },
+		{ id: "remove", label: "Remove", icon: Trash },
 	] as const satisfies readonly {
 		id: EditorTool;
 		label: string;

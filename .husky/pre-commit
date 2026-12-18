@@ -1,4 +1,4 @@
 #!/bin/sh
 
-bun run biome:check
+bunx biome check --write
 git update-index --again

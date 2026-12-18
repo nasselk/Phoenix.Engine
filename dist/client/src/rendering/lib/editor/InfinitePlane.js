@@ -12,7 +12,7 @@ export class InfinitePlane extends Mesh {
                 ...fadeUniforms(fadeDistance, fadeStrength),
             },
             vertexShader: FOLLOW_VERTEX,
-            fragmentShader: `
+            fragmentShader: /* glsl */ `
 				${FADE}
 				uniform vec3 uColor;
 				uniform float uOpacity;

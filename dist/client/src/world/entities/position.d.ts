@@ -18,6 +18,10 @@ export declare abstract class PositionEntity<C> extends Entity<C> {
     readonly targetPosition: Vector3;
     readonly rotation: Quaternion;
     readonly targetRotation: Quaternion;
+    /**
+     * This entity in the scene. What it draws goes in as children, placed in its local space, and
+     * follows its position and rotation. Added to the world's group on spawn and taken out on destroy.
+     */
     readonly group: Group;
     constructor(world: World<any, any>, context: C, options?: PositionEntityOptions);
     onSpawn(): void;
@@ -25,11 +29,15 @@ export declare abstract class PositionEntity<C> extends Entity<C> {
     teleport(position: Vector3Structure): void;
     teleport(x: number, y: number, z: number): void;
     update(deltaTime: number): void;
+    /** Bring the shown `position` to what the server said, `targetPosition`. By default it jumps there; override it to interpolate. */
     protected updatePosition(deltaTime: number): void;
+    /** Bring the shown `rotation` to what the server said, `targetRotation`. By default it jumps there; override it to interpolate. */
     protected updateRotation(deltaTime: number): void;
+    /** Put `group` where the entity is. Every update ends with it; one that replaces this update's must call it too. */
     protected syncGroup(): void;
     deserialize(reader: BufferReader): void;
     deserializeUpdate(reader: BufferReader): void;
+    /** Which way it faces on the ground. */
     get yaw(): number;
 }
 //# sourceMappingURL=position.d.ts.map

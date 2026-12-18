@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { normalizeAnglePI } from "../../../shared/math/angle";
 import { clamp } from "../../../shared/math/utils";
+/** Longest step a single frame may move a camera, in seconds: a tab coming back from the background should not swing round. */
 const MAX_FRAME = 0.1;
 const OFFSET = new Vector3();
 const EYE = new Vector3();
@@ -8,20 +9,37 @@ const FORWARD = new Vector3();
 const RIGHT = new Vector3();
 const UP = new Vector3();
 const STEP = new Vector3();
+/**
+ * The one camera: it turns around an anchor, from a yaw, a pitch and a distance. With a `target` the
+ * anchor follows it, as the game's camera follows the player; without one the anchor is its own, and
+ * flying and panning move it, as the editor's does. A mouse and fingers both drive it: a held button
+ * or one finger turns it, the wheel or a pinch zooms it, another button or two fingers slide it.
+ *
+ * It reads no keys: a game sets `turn`, `tilt`, `flyForward`, `flyRight` and `flyBoost` from its actions.
+ */
 export class Camera extends PerspectiveCamera {
     constructor(options = {}) {
         super(options.fov ?? 75, 1, options.near ?? 0.1, options.far ?? 1000);
+        /** The point it turns around, which is the camera's own: it copies `target` every frame, and flying and panning move it without one. */
         this.anchor = new Vector3();
+        /** Turns the camera every frame: -1 to the left, 1 to the right, 0 still. Set from keys, a stick, anything. */
         this.turn = 0;
+        /** Tilts the camera every frame: 1 looks up, -1 looks down, 0 still. */
         this.tilt = 0;
+        /** Flies the anchor every frame along where it looks: 1 forward, -1 back. Only without a target. */
         this.flyForward = 0;
+        /** Flies the anchor every frame sideways: 1 right, -1 left. Only without a target. */
         this.flyRight = 0;
+        /** Flies `boost` times faster while set. */
         this.flyBoost = false;
         this.turnHeld = false;
         this.panHeld = false;
         this.touches = new Map();
+        /** How far apart two fingers were last time, so a pinch is a ratio rather than a distance. */
         this.spread = 0;
+        /** Where the middle of two fingers was last time, which a two-finger slide is measured against. */
         this.middle = { x: 0, y: 0 };
+        /** A `lookFrom` swing in progress: from which yaw and pitch to which, over how long, and how far along. */
         this.swing = { duration: 0, elapsed: 0, fromYaw: 0, toYaw: 0, fromPitch: 0, toPitch: 0 };
         this.onMouseDown = (event) => {
             if (this.dragging && event.button === this.turnButton) {
@@ -49,6 +67,7 @@ export class Camera extends PerspectiveCamera {
             this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
             this.measureFingers();
             try {
+                // Keeps the moves coming when a finger slides off the canvas. A pointer already gone refuses it.
                 event.currentTarget?.setPointerCapture?.(event.pointerId);
             }
             catch { }
@@ -87,6 +106,7 @@ export class Camera extends PerspectiveCamera {
             this.pan(middle.x - fromX, middle.y - fromY);
         };
         this.onPointerUp = (event) => {
+            // The finger left on its own carries on from where it is, rather than from where the pinch was.
             if (this.touches.delete(event.pointerId)) {
                 this.measureFingers();
             }
@@ -125,9 +145,14 @@ export class Camera extends PerspectiveCamera {
         this.panButton = options.panButton ?? 2;
         this.place();
     }
+    /** Whether a held button or a finger is turning it right now. */
     get isOrbiting() {
         return this.turnHeld || this.touches.size > 0;
     }
+    /**
+     * Match a canvas of that shape: the vertical field of view the game asked for, widened when the
+     * screen is too narrow to show `minHorizontalFov` across. What the renderer calls on every resize.
+     */
     fit(aspect = this.aspect) {
         const narrowest = this.minHorizontalFovDegrees;
         const needed = narrowest > 0 ? 2 * Math.atan(Math.tan((narrowest * Math.PI) / 360) / aspect) * (180 / Math.PI) : 0;
@@ -136,6 +161,7 @@ export class Camera extends PerspectiveCamera {
         this.updateProjectionMatrix();
         return this;
     }
+    /** The vertical field of view the game is designed for, in degrees; the one shown unless the screen is too narrow. */
     get verticalFov() {
         return this.verticalFovDegrees;
     }
@@ -143,6 +169,7 @@ export class Camera extends PerspectiveCamera {
         this.verticalFovDegrees = degrees;
         this.fit();
     }
+    /** The narrowest the horizontal field of view may get, in degrees. 0 turns it off. */
     get minHorizontalFov() {
         return this.minHorizontalFovDegrees;
     }
@@ -150,15 +177,18 @@ export class Camera extends PerspectiveCamera {
         this.minHorizontalFovDegrees = degrees;
         this.fit();
     }
+    /** Turn around the anchor by so many radians, within its pitch limits. Positive pitch looks further down. */
     rotate(yaw, pitch) {
         this.yaw += yaw;
         this.pitch = clamp(this.pitch + pitch, this.minPitch, this.maxPitch);
         return this.place();
     }
+    /** `rotate`, and stop a `lookFrom` swing. */
     orbit(yaw, pitch) {
         this.swing.duration = 0;
         return this.rotate(yaw, pitch);
     }
+    /** Swing round its anchor, over so many seconds, to look from that side, the shortest way round, within its pitch limits: `(0, 1, 0)` from above. 0 seconds is at once. */
     lookFrom(direction, seconds = 0) {
         const { swing } = this;
         swing.fromYaw = this.yaw;
@@ -173,6 +203,7 @@ export class Camera extends PerspectiveCamera {
         }
         return this.place();
     }
+    /** Zoom by `exp(amount)`: further from the anchor, or a wider lens. Negative comes closer. */
     zoomBy(amount) {
         if (this.zoomMode === "lens") {
             return this.setZoom(this.zoom * Math.exp(-amount));
@@ -180,17 +211,23 @@ export class Camera extends PerspectiveCamera {
         this.distance = clamp(this.distance * Math.exp(amount), this.minDistance, this.maxDistance);
         return this.place();
     }
+    /** Zoom by how much wider or narrower two fingers got: 2 is twice as close, 0.5 twice as far. */
     pinchBy(ratio) {
         if (!this.zooming || ratio <= 0) {
             return this;
         }
         return this.zoomBy(-Math.log(ratio));
     }
+    /** Lens zoom, within minZoom and maxZoom. */
     setZoom(zoom) {
         this.zoom = clamp(zoom, this.minZoom, this.maxZoom);
         this.updateProjectionMatrix();
         return this;
     }
+    /**
+     * Start from what that camera shows: its place, its facing (within this one's pitch limits) and its
+     * lens, with no lens zoom and no swing. The anchor goes `distance` ahead.
+     */
     startFrom(camera) {
         camera.getWorldDirection(FORWARD);
         if (camera instanceof Camera) {
@@ -242,6 +279,7 @@ export class Camera extends PerspectiveCamera {
         this.spread = 0;
         return this;
     }
+    /** @param deltaTime Seconds since the last frame, which is how far it turns, flies and swings. */
     update(deltaTime = 0) {
         const seconds = Math.min(deltaTime, MAX_FRAME);
         const { swing, target } = this;
@@ -275,6 +313,7 @@ export class Camera extends PerspectiveCamera {
         }
         return this.place();
     }
+    /** Turn by so many radians around what `turnsAbout` names: the anchor, or its own eye, which then stays put while the anchor swings round it. */
     look(yaw, pitch) {
         if (this.turnsAbout === "anchor" || this.target !== undefined) {
             this.rotate(yaw, pitch);
@@ -285,6 +324,7 @@ export class Camera extends PerspectiveCamera {
         this.anchor.copy(EYE).sub(this.offset(OFFSET));
         this.place();
     }
+    /** A drag of so many pixels turns it, divided by the lens zoom so the picture moves with the pointer. Stops a swing. */
     drag(x, y) {
         if (!this.dragging) {
             return;
@@ -293,6 +333,7 @@ export class Camera extends PerspectiveCamera {
         this.swing.duration = 0;
         this.look(-x * speed, y * speed);
     }
+    /** A drag of so many pixels slides the anchor across the view, the picture following the pointer, without turning. Not while following a target. */
     pan(x, y) {
         if (!this.panning || this.target !== undefined) {
             return;
@@ -302,15 +343,18 @@ export class Camera extends PerspectiveCamera {
         this.anchor.addScaledVector(this.screenRight(RIGHT), -x * speed).addScaledVector(this.screenUp(UP), y * speed);
         this.place();
     }
+    /** Put it `distance` from its anchor along its yaw and pitch, looking at the anchor. */
     place() {
         this.position.copy(this.anchor).add(this.offset(OFFSET));
         this.rotation.set(-this.pitch, this.yaw, 0, "YXZ");
         return this;
     }
+    /** From the anchor to the camera, `distance` long. */
     offset(out) {
         const flat = Math.cos(this.pitch) * this.distance;
         return out.set(Math.sin(this.yaw) * flat, Math.sin(this.pitch) * this.distance, Math.cos(this.yaw) * flat);
     }
+    /** Where it looks, pitch included, so flying forward while looking up climbs. */
     facing(out) {
         const flat = Math.cos(this.pitch);
         return out.set(-Math.sin(this.yaw) * flat, -Math.sin(this.pitch), -Math.cos(this.yaw) * flat);
@@ -318,14 +362,17 @@ export class Camera extends PerspectiveCamera {
     screenRight(out) {
         return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     }
+    /** Up on screen. */
     screenUp(out) {
         const lift = Math.sin(this.pitch);
         return out.set(-Math.sin(this.yaw) * lift, Math.cos(this.pitch), -Math.cos(this.yaw) * lift);
     }
+    /** After a finger goes down or up: the spread and middle a pinch and a slide are measured from. */
     measureFingers() {
         this.spread = this.apart();
         this.center();
     }
+    /** The distance between two fingers, and 0 whenever there are not exactly two. */
     apart() {
         if (this.touches.size !== 2) {
             return 0;
@@ -342,6 +389,7 @@ export class Camera extends PerspectiveCamera {
         }
     }
 }
+/** Smoothstep: a swing that starts and ends gently. */
 export function ease(progress) {
     return progress * progress * (3 - 2 * progress);
 }

@@ -1,4 +1,7 @@
+// The whole isomorphic surface, so a game that only has a client imports from one place.
 export * from "../../shared/index";
+// Client-only pieces a game builds on: the render backends, the built-in render system, and the
+// subsystems whose types appear in EngineOptions.
 export { AssetCache } from "./assets/AssetCache";
 export { AssetManager } from "./assets/AssetManager";
 export { AudioSystem } from "./audio/AudioSystem";
@@ -21,6 +24,8 @@ export { Languages } from "./utils/languages";
 export { isMobileDevice } from "./utils/mobile";
 export { SettingsStorage } from "./utils/settings";
 export { setStorage, storage } from "./utils/storage";
+// The client's own object model, exported over the shared one: an entity that can read itself and
+// a world that can apply a frame. `import { Entity } from "phoenix.engine/client"` is this one.
 export { Entity } from "./world/entities/entity";
 export { MovingEntity } from "./world/entities/moving";
 export { PositionEntity } from "./world/entities/position";

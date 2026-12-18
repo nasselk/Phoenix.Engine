@@ -1,3 +1,7 @@
+<script module lang="ts">
+	export type { GridCellProps, GridDirection, GridLayoutProps, GridPosition } from "./GridLayout.types";
+</script>
+
 <script lang="ts">
 	import { warn } from "../../../../../shared/utils/logger";
 	import type { GridLayoutProps } from "./GridLayout.types";

@@ -35,12 +35,15 @@ export class PositionEntity extends Entity {
         this.updateRotation(deltaTime);
         this.syncGroup();
     }
+    /** Bring the shown `position` to what the server said, `targetPosition`. By default it jumps there; override it to interpolate. */
     updatePosition(deltaTime) {
         this.position.set(this.targetPosition);
     }
+    /** Bring the shown `rotation` to what the server said, `targetRotation`. By default it jumps there; override it to interpolate. */
     updateRotation(deltaTime) {
         this.rotation.set(this.targetRotation);
     }
+    /** Put `group` where the entity is. Every update ends with it; one that replaces this update's must call it too. */
     syncGroup() {
         const { position, rotation, group } = this;
         group.position.set(position.x, position.y, position.z);
@@ -74,6 +77,7 @@ export class PositionEntity extends Entity {
             this.targetRotation.unpack(reader.readUint32());
         }
     }
+    /** Which way it faces on the ground. */
     get yaw() {
         return this.rotation.yaw;
     }

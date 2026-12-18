@@ -4,19 +4,19 @@
 	"private": true,
 	"description": "Typescript multiplayer game client",
 	"scripts": {
-		"build": "bun run --bun tsc",
-		"types:check": "bun check"
+		"build": "bun run --bun tsc --runExternalCode",
+		"types:check": "svelte-check --tsconfig ./tsconfig.json"
 	},
 	"dependencies": {
 		"howler": "^2.2.4",
 		"stats.js": "^0.17.0",
-		"troika-three-text": "^0.53.0"
+		"troika-three-text": "^0.54.0"
 	},
 	"devDependencies": {
 		"@types/howler": "^2.2.13",
 		"@types/stats.js": "^0.17.4",
 		"@types/three": "^0.187.0",
-		"@lucide/svelte": "^1.78.0",
+		"@lucide/svelte": "^1.94.0",
 		"three": "^0.187.0"
 	}
 }

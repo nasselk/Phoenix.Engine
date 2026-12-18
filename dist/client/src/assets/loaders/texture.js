@@ -8,6 +8,7 @@ export class TextureLoader {
     load(url) {
         return this.loader.loadAsync(url);
     }
+    /** Frees the GPU copy. The image stays in memory for as long as something still holds it. */
     unload(texture) {
         texture.dispose();
     }

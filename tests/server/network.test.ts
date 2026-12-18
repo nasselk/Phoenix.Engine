@@ -86,8 +86,10 @@ describe("NetworkSystem", () => {
 		const schemas = await compile<{ chat: Generated<{ text: string }> }>({ chat: { fields: { text: field.string({ maxLength: 4 }) } } });
 		const heard: string[] = [];
 
-		network = new NetworkSystem({ port: 0, in: { events: ["chat"] as const, schema: schemas }, limits: { chat: { maxRate: 100 } } });
-		network.onMessage("chat", (_socket, { text }) => heard.push(text));
+		const chat = new NetworkSystem({ port: 0, in: { events: ["chat"] as const, schema: schemas }, limits: { chat: { maxRate: 100 } } });
+
+		network = chat as unknown as NetworkSystem;
+		chat.onMessage("chat", (_socket, { text }) => heard.push(text));
 
 		const port = await new Promise<number>((resolve) => {
 			network!.on("listening", resolve);

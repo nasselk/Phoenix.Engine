@@ -13,6 +13,7 @@ export class Engine extends EventEmitter {
     constructor(options) {
         super();
         const world = options.world;
+        // Before anything is on screen, so a first right click or pinch is already ours.
         if (options.native !== false) {
             this.ordinary = native(options.native === true ? undefined : options.native);
         }
@@ -29,9 +30,18 @@ export class Engine extends EventEmitter {
         this.world = new World({ ...world, context: (world.context ?? this) });
         this.renderer.scene.add(this.world.group);
     }
+    /**
+     * Initializes the engine, including the renderer, audio system, and any additional promises passed in.
+     *
+     * @param promise Optional promise to await before completing initialization.
+     *
+     * @returns A promise that resolves when the engine is initialized and ready to use.
+     */
     async init(...promises) {
         credit("Client");
         log("Phoenix Client", "Initializing the engine...");
+        // The game's own over the defaults, `three` included: antialiasing is chosen when the context is
+        // made, so unlike the resolution it cannot be changed later.
         const renderer = this.renderer
             .init({
             backgroundColor: 0x000000,
@@ -42,6 +52,7 @@ export class Engine extends EventEmitter {
             .then((three) => this.assets.init(three));
         const audio = this.audio.init(this.sound);
         this.inputs.init(this.renderer.view);
+        // The world first, then the draw, so the renderer sees this frame's positions.
         this.loop.on("frame", (deltaTime, now) => {
             this.world.update(deltaTime);
             this.renderer.render(deltaTime, now);
@@ -51,6 +62,9 @@ export class Engine extends EventEmitter {
         log("Phoenix Client", "Successfully initiated the engine");
         this.emit("init");
     }
+    /**
+     * Destroys the engine, including the renderer, audio system, network system, input system, and any event emitters.
+     */
     async destroy() {
         const promise = this.audio.destroy();
         this.network.destroy();

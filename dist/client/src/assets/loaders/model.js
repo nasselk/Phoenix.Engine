@@ -1,6 +1,7 @@
 import { Mesh, Texture } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { applyRequestOptions } from "./request";
+/** glTF and GLB models, with whichever of the Draco, KTX2 and meshopt decoders the options ask for. */
 export class ModelLoader {
     constructor(manager, options = {}) {
         this.manager = manager;
@@ -9,8 +10,10 @@ export class ModelLoader {
         this.gltf = new GLTFLoader(manager);
         applyRequestOptions(this.gltf, options);
         this.decoders = this.attachDecoders(options);
+        // A decoder that fails to load fails the models that wait on it, not the page with an unhandled rejection.
         this.decoders.catch(() => undefined);
     }
+    /** KTX2 textures can only be decoded into a format the GPU supports, so with `ktx2` set, models wait for this. */
     init(renderer) {
         this.provideRenderer(renderer);
     }
@@ -20,9 +23,14 @@ export class ModelLoader {
     async load(url) {
         await this.decoders;
         const gltf = await this.gltf.loadAsync(url);
+        // Kept on the scene, which is what gets cached and cloned, rather than lost with the wrapper.
         gltf.scene.animations = gltf.animations;
         return gltf.scene;
     }
+    /**
+     * Three frees no GPU memory on its own, so the model is walked: its geometries, its materials
+     * and the textures those materials hold are all freed.
+     */
     unload(model) {
         model.removeFromParent();
         model.traverse((child) => {
@@ -45,6 +53,10 @@ export class ModelLoader {
         this.draco?.dispose();
         this.ktx2?.dispose();
     }
+    /**
+     * The decoders are imported only when asked for, so a game that uses none of them bundles none of
+     * their code or workers.
+     */
     async attachDecoders(options) {
         const [draco, ktx2, meshopt] = await Promise.all([
             options.draco === undefined ? undefined : import("three/addons/loaders/DRACOLoader.js"),

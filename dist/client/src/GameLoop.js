@@ -1,5 +1,6 @@
 import { Loop } from "../../shared/utils/Loop";
 import { createTimings, toRate } from "../../shared/utils/perfStats";
+/** The client's loop: a frame per display refresh, through `requestAnimationFrame`, capped at `maxFrameRate`. */
 export class GameLoop extends Loop {
     constructor(config) {
         super("frame", "Game Loop", config?.FPS ?? Infinity, config?.speed ?? 1);
@@ -13,6 +14,7 @@ export class GameLoop extends Loop {
             },
         };
     }
+    /** The maximum frame rate; `Infinity` for the display's. */
     get maxFrameRate() {
         return this.maxRate;
     }

@@ -29,7 +29,7 @@
 			"default": "./client/src/UI/settings/settings.svelte.ts"
 		},
 		"./ui/*.svelte": {
-			"types": "./client/src/UI/components/*/*.svelte.d.ts",
+			"types": "./dist/client/src/UI/components/*/*.d.svelte.ts",
 			"svelte": "./client/src/UI/components/*/*.svelte",
 			"default": "./client/src/UI/components/*/*.svelte"
 		}
@@ -39,7 +39,9 @@
 	},
 	"workspaces": [
 		"client",
-		"server"
+		"server",
+		"cli",
+		"tests"
 	],
 	"engines": {
 		"node": ">=22.0.0 <23.0.0 || >=24.0.0"
@@ -59,15 +61,11 @@
 		"build:client": "rm -rf dist/client dist/client.tsconfig.tsbuildinfo && cd client && bun run build",
 		"build:server": "rm -rf dist/server dist/server.tsconfig.tsbuildinfo && cd server && bun run build",
 		"release": "bun ./scripts/release.ts",
-		"types:check": "bun run --sequential --no-exit-on-error types:client types:server types:cli",
-		"types:client": "cd client && bun run types:check",
-		"types:server": "cd server && bun run types:check",
-		"types:cli": "cd cli && bun check",
-		"biome:check": "biome check --write",
+		"check": "biome check --write && bun run --parallel --no-exit-on-error --workspaces types:check",
 		"prepare": "husky || true"
 	},
 	"dependencies": {
-		"@lucide/svelte": "^1.91.0",
+		"@lucide/svelte": "^1.94.0",
 		"@nasselk/binarypack": "github:nasselk/BinaryPack#v1.3.0",
 		"howler": "^2.2.4",
 		"@types/howler": "^2.2.13",
@@ -76,13 +74,15 @@
 		"troika-three-text": "^0.54.0"
 	},
 	"devDependencies": {
-		"@nasselk/binaryschema": "github:nasselk/BinarySchema#v1.1.0",
-		"@biomejs/biome": "2.6.9",
+		"@biomejs/biome": "2.6.11",
 		"@dimforge/rapier3d-simd-compat": "^0.21.0",
+		"@nasselk/binaryschema": "github:nasselk/BinarySchema#v1.1.0",
+		"@sveltejs/ts-content-mapper": "^0.2.1",
 		"@types/bun": "^1.4.5",
 		"@types/three": "^0.187.0",
 		"husky": "^9.1.7",
-		"typescript": "^7.0.2"
+		"svelte-check": "^4.8.1",
+		"typescript": "^7.1.2"
 	},
 	"peerDependencies": {
 		"@dimforge/rapier3d-simd-compat": "^0.21.0",

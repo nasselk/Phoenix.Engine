@@ -13,10 +13,12 @@ export type LoopStats = {
         readonly gpu: Timings;
     };
 };
+/** The client's loop: a frame per display refresh, through `requestAnimationFrame`, capped at `maxFrameRate`. */
 export declare class GameLoop extends Loop<"frame", LoopStats> {
     readonly stats: LoopStats;
     private next?;
     constructor(config?: Partial<GameLoopParams>);
+    /** The maximum frame rate; `Infinity` for the display's. */
     get maxFrameRate(): number;
     set maxFrameRate(value: number);
     get frameID(): number;
