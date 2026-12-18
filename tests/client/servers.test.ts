@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { closestServer, findRoomServer, getCountryCode, listServers, pingServer, rankServers, rankServersByLatency, type Server } from "../../client/src/networking/servers";
+import { closestServer, findRoomServer, getCountryCode, listServers, rankServers, rankServersByLatency, type Server } from "../../client/src/networking/servers";
 
 const paris: Server = { id: "eu", name: "Paris", url: "https://eu.example", countryCode: "FR" };
 const virginia: Server = { id: "us", name: "Virginia", url: "https://us.example", countryCode: "US" };
@@ -45,20 +45,6 @@ describe("closestServer", () => {
 	});
 });
 
-describe("pingServer", () => {
-	test("times the server's /ping, and is Infinity when it does not answer", async () => {
-		const fetch = spyOn(globalThis, "fetch").mockImplementation(async () => Response.json("pong"));
-
-		expect(await pingServer(paris)).toBeLessThan(Infinity);
-		expect(fetch).toHaveBeenCalledTimes(2);
-		expect(String(fetch.mock.calls[0]![0])).toBe("https://eu.example/ping");
-
-		fetch.mockRejectedValue(new Error("offline"));
-
-		expect(await pingServer(paris)).toBe(Infinity);
-	});
-});
-
 describe("rankServersByLatency", () => {
 	const east: Server = { id: "us1", name: "East", url: "https://us1.example", countryCode: "US" };
 	const west: Server = { id: "us2", name: "West", url: "https://us2.example", countryCode: "US" };
@@ -79,12 +65,18 @@ describe("rankServersByLatency", () => {
 			return Response.json("pong");
 		});
 
-	test("puts the fastest of the nearest country's servers first, those that did not answer after them, the rest in place", async () => {
+	test("puts the first of the nearest country's servers to answer first, the rest in place", async () => {
 		const fetch = serve();
 
-		expect(await rankServersByLatency([paris, down, east, west, tokyo], "US")).toEqual([west, east, down, paris, tokyo]);
+		expect(await rankServersByLatency([paris, down, east, west, tokyo], "US")).toEqual([west, down, east, paris, tokyo]);
 		expect(await rankServersByLatency([paris, east, west], "CA")).toEqual([west, east, paris]);
 		expect(fetch.mock.calls.some(([input]) => String(input).startsWith(paris.url))).toBe(false);
+	});
+
+	test("keeps the ranking when none of them answers", async () => {
+		spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+
+		expect(await rankServersByLatency([east, west], "US")).toEqual([east, west]);
 	});
 
 	test("pings nothing when the country is unknown or the nearest country has one server", async () => {

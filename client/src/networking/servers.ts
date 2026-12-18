@@ -64,41 +64,13 @@ export function rankServers(servers: readonly Server[], country?: CountryCode): 
 }
 
 /**
- * How long a server takes to answer its `GET /ping`, in milliseconds: the fastest of `tries` asks one after another, so
- * the first one opens the connection and the next ones time the round trip alone. Infinity when it never answers in `timeout`.
+ * `rankServers`, then the servers at its head that share one country, the nearest to the player, are all pinged at once
+ * (`GET /ping`) and the first to answer goes first, the others keeping their place: two servers in one country, one on each
+ * coast, each get the players nearest it. The pings still out are cancelled. Pings only when the player's country is
+ * known and the nearest country has two servers or more; the order stays as ranked when none answers in `timeout`.
  */
-export async function pingServer(server: Server, tries: number = 2, timeout: number = 2000): Promise<number> {
-	let fastest = Infinity;
-
-	for (let i = 0; i < tries; i++) {
-		const start = performance.now();
-
-		try {
-			const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
-
-			if (!response.ok) {
-				break;
-			}
-
-			await response.arrayBuffer();
-			fastest = Math.min(fastest, performance.now() - start);
-		} catch {
-			break;
-		}
-	}
-
-	return fastest;
-}
-
-/**
- * `rankServers`, then the servers at its head that share one country, the nearest to the player, are pinged at once
- * (`pingServer`) and put fastest first, those that did not answer after them: two servers in one country, one on each
- * coast, each get the players nearest it. The rest keep their place. Pings only when the player's country is known and
- * the nearest country has two servers or more.
- */
-export async function rankServersByLatency(servers: readonly Server[], country?: CountryCode): Promise<Server[]> {
+export async function rankServersByLatency(servers: readonly Server[], country?: CountryCode, timeout: number = 2000): Promise<Server[]> {
 	const ranked = rankServers(servers, country);
-
 	const nearestCountry = ranked[0]?.countryCode;
 
 	if (country === undefined || nearestCountry === undefined) {
@@ -115,11 +87,28 @@ export async function rankServersByLatency(servers: readonly Server[], country?:
 		return ranked;
 	}
 
-	const nearest = ranked.slice(0, local);
-	const latencies = await Promise.all(nearest.map((server) => pingServer(server)));
-	const order = nearest.map((server, index) => ({ server, latency: latencies[index]! })).sort((a, b) => a.latency - b.latency);
+	const cancel = new AbortController();
+	const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeout)]);
 
-	return [...order.map(({ server }) => server), ...ranked.slice(local)];
+	const pings = ranked.slice(0, local).map(async (server) => {
+		const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal });
+
+		if (!response.ok) {
+			throw new Error(`${server.name} answered ${response.status}`);
+		}
+
+		return server;
+	});
+
+	try {
+		const fastest = await Promise.any(pings);
+
+		return [fastest, ...ranked.filter((server) => server !== fastest)];
+	} catch {
+		return ranked;
+	} finally {
+		cancel.abort();
+	}
 }
 
 /** The server whose country is nearest the player's; the first one when either is unknown. */

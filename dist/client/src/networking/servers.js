@@ -28,25 +28,7 @@ export function rankServers(servers, country) {
         .sort((a, b) => a.away - b.away)
         .map(({ server }) => server);
 }
-export async function pingServer(server, tries = 2, timeout = 2000) {
-    let fastest = Infinity;
-    for (let i = 0; i < tries; i++) {
-        const start = performance.now();
-        try {
-            const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
-            if (!response.ok) {
-                break;
-            }
-            await response.arrayBuffer();
-            fastest = Math.min(fastest, performance.now() - start);
-        }
-        catch {
-            break;
-        }
-    }
-    return fastest;
-}
-export async function rankServersByLatency(servers, country) {
+export async function rankServersByLatency(servers, country, timeout = 2000) {
     const ranked = rankServers(servers, country);
     const nearestCountry = ranked[0]?.countryCode;
     if (country === undefined || nearestCountry === undefined) {
@@ -59,10 +41,25 @@ export async function rankServersByLatency(servers, country) {
     if (local < 2) {
         return ranked;
     }
-    const nearest = ranked.slice(0, local);
-    const latencies = await Promise.all(nearest.map((server) => pingServer(server)));
-    const order = nearest.map((server, index) => ({ server, latency: latencies[index] })).sort((a, b) => a.latency - b.latency);
-    return [...order.map(({ server }) => server), ...ranked.slice(local)];
+    const cancel = new AbortController();
+    const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeout)]);
+    const pings = ranked.slice(0, local).map(async (server) => {
+        const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal });
+        if (!response.ok) {
+            throw new Error(`${server.name} answered ${response.status}`);
+        }
+        return server;
+    });
+    try {
+        const fastest = await Promise.any(pings);
+        return [fastest, ...ranked.filter((server) => server !== fastest)];
+    }
+    catch {
+        return ranked;
+    }
+    finally {
+        cancel.abort();
+    }
 }
 export function closestServer(servers, country) {
     return rankServers(servers, country)[0];

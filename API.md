@@ -232,12 +232,10 @@ getCountryCode(cloudflareHosted = false)     → the player's CountryCode from C
 rankServers(servers, country?)               → every server, the player's country first, then by distance (great-circle),
                                              then those with no countryCode; their own order when the country is unknown.
                                              Pass the URLs to network.connect to fall back to the next when one refuses
-rankServersByLatency(servers, country?)      → Promise of rankServers, the servers of the nearest country pinged at once and put
-                                             fastest first (two servers in one country, one per coast, each get the players
-                                             nearest it), those not answering after them; pings nothing when the country is
-                                             unknown or the nearest country has one server
-pingServer(server, tries = 2, timeout = 2000)  → ms its GET /ping takes, the fastest of `tries` in a row (the first opens the
-                                             connection); Infinity when it does not answer
+rankServersByLatency(servers, country?, timeout = 2000)  → Promise of rankServers, the servers of the nearest country
+                                             pinged at once (GET /ping) and the first to answer put first, the rest in place
+                                             (two servers in one country, one per coast, each get the players nearest it);
+                                             pings nothing when the country is unknown or the nearest country has one server
 closestServer(servers, country?)             → the server whose country is nearest (great-circle), skipping servers with no
                                              countryCode; the first when the country is unknown
 findRoomServer(servers, code)                → the server answering GET /rooms/:code, asking all at once; undefined when none has it
