@@ -63,6 +63,65 @@ export function rankServers(servers: readonly Server[], country?: CountryCode): 
 		.map(({ server }) => server);
 }
 
+/**
+ * How long a server takes to answer its `GET /ping`, in milliseconds: the fastest of `tries` asks one after another, so
+ * the first one opens the connection and the next ones time the round trip alone. Infinity when it never answers in `timeout`.
+ */
+export async function pingServer(server: Server, tries: number = 2, timeout: number = 2000): Promise<number> {
+	let fastest = Infinity;
+
+	for (let i = 0; i < tries; i++) {
+		const start = performance.now();
+
+		try {
+			const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
+
+			if (!response.ok) {
+				break;
+			}
+
+			await response.arrayBuffer();
+			fastest = Math.min(fastest, performance.now() - start);
+		} catch {
+			break;
+		}
+	}
+
+	return fastest;
+}
+
+/**
+ * `rankServers`, then the servers at its head that share one country, the nearest to the player, are pinged at once
+ * (`pingServer`) and put fastest first, those that did not answer after them: two servers in one country, one on each
+ * coast, each get the players nearest it. The rest keep their place. Pings only when the player's country is known and
+ * the nearest country has two servers or more.
+ */
+export async function rankServersByLatency(servers: readonly Server[], country?: CountryCode): Promise<Server[]> {
+	const ranked = rankServers(servers, country);
+
+	const nearestCountry = ranked[0]?.countryCode;
+
+	if (country === undefined || nearestCountry === undefined) {
+		return ranked;
+	}
+
+	let local = 0;
+
+	while (local < ranked.length && ranked[local]!.countryCode === nearestCountry) {
+		local++;
+	}
+
+	if (local < 2) {
+		return ranked;
+	}
+
+	const nearest = ranked.slice(0, local);
+	const latencies = await Promise.all(nearest.map((server) => pingServer(server)));
+	const order = nearest.map((server, index) => ({ server, latency: latencies[index]! })).sort((a, b) => a.latency - b.latency);
+
+	return [...order.map(({ server }) => server), ...ranked.slice(local)];
+}
+
 /** The server whose country is nearest the player's; the first one when either is unknown. */
 export function closestServer(servers: readonly Server[], country?: CountryCode): Server | undefined {
 	return rankServers(servers, country)[0];

@@ -28,6 +28,42 @@ export function rankServers(servers, country) {
         .sort((a, b) => a.away - b.away)
         .map(({ server }) => server);
 }
+export async function pingServer(server, tries = 2, timeout = 2000) {
+    let fastest = Infinity;
+    for (let i = 0; i < tries; i++) {
+        const start = performance.now();
+        try {
+            const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
+            if (!response.ok) {
+                break;
+            }
+            await response.arrayBuffer();
+            fastest = Math.min(fastest, performance.now() - start);
+        }
+        catch {
+            break;
+        }
+    }
+    return fastest;
+}
+export async function rankServersByLatency(servers, country) {
+    const ranked = rankServers(servers, country);
+    const nearestCountry = ranked[0]?.countryCode;
+    if (country === undefined || nearestCountry === undefined) {
+        return ranked;
+    }
+    let local = 0;
+    while (local < ranked.length && ranked[local].countryCode === nearestCountry) {
+        local++;
+    }
+    if (local < 2) {
+        return ranked;
+    }
+    const nearest = ranked.slice(0, local);
+    const latencies = await Promise.all(nearest.map((server) => pingServer(server)));
+    const order = nearest.map((server, index) => ({ server, latency: latencies[index] })).sort((a, b) => a.latency - b.latency);
+    return [...order.map(({ server }) => server), ...ranked.slice(local)];
+}
 export function closestServer(servers, country) {
     return rankServers(servers, country)[0];
 }

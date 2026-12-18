@@ -7,7 +7,7 @@ export { InputSystem } from "./controls/InputSystem";
 export { Engine } from "./engine";
 export { GameLoop } from "./GameLoop";
 export { NetworkState, NetworkSystem } from "./networking/NetworkSystem";
-export { closestServer, findRoomServer, getCountryCode, listServers, rankServers } from "./networking/servers";
+export { closestServer, findRoomServer, getCountryCode, listServers, pingServer, rankServers, rankServersByLatency } from "./networking/servers";
 export { CrazyGamesPlatform } from "./platform/CrazyGames";
 export { createPlatform, detectPlatform } from "./platform/detect";
 export { MSN_PARAM, MsnPlatform } from "./platform/Msn";

@@ -31,7 +31,7 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 | Player text (names, chat)                                                                                 | `normalizeText`, `validateText`, `censorText`, `format`                                                                                          |
 | Saved settings                                                                                            | `createSettings` from `phoenix.engine/settings.svelte` (reactive, saves itself); `SettingsStorage`; `storage`                           |
 | Text in several languages                                                                                 | `Languages` (loaded when picked, falling back to the base language), `format`                                                          |
-| Which game server to connect to, which one has a room                                                     | `rankServers`, `closestServer`, `getCountryCode`, `findRoomServer`, `listServers`                                                                   |
+| Which game server to connect to, which one has a room                                                     | `rankServersByLatency`, `rankServers`, `closestServer`, `getCountryCode`, `findRoomServer`, `listServers`                                           |
 | Phone or desktop                                                                                          | `engine.isMobile`, `isMobileDevice()`                                                                                                  |
 | Running on a game portal (CrazyGames, Poki, MSN): its ads, login, invites, loading and gameplay              | `createPlatform()`, subscribe to its events, then `init()`; `requestAd`, `setRoom`, `gameplayStart/Stop`                              |
 | Debug overlay (grid, FPS, ping, free camera, wireframe)                                                   | `new EditorView(engine)`                                                                                                               |
@@ -232,6 +232,12 @@ getCountryCode(cloudflareHosted = false)     → the player's CountryCode from C
 rankServers(servers, country?)               → every server, the player's country first, then by distance (great-circle),
                                              then those with no countryCode; their own order when the country is unknown.
                                              Pass the URLs to network.connect to fall back to the next when one refuses
+rankServersByLatency(servers, country?)      → Promise of rankServers, the servers of the nearest country pinged at once and put
+                                             fastest first (two servers in one country, one per coast, each get the players
+                                             nearest it), those not answering after them; pings nothing when the country is
+                                             unknown or the nearest country has one server
+pingServer(server, tries = 2, timeout = 2000)  → ms its GET /ping takes, the fastest of `tries` in a row (the first opens the
+                                             connection); Infinity when it does not answer
 closestServer(servers, country?)             → the server whose country is nearest (great-circle), skipping servers with no
                                              countryCode; the first when the country is unknown
 findRoomServer(servers, code)                → the server answering GET /rooms/:code, asking all at once; undefined when none has it

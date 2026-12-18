@@ -8,7 +8,7 @@ export { type ActionCallback, InputSystem, type InputSystemOptions } from "./con
 export { Engine, type EngineOptions } from "./engine";
 export { GameLoop, type GameLoopParams, type LoopStats } from "./GameLoop";
 export { type NetworkChannelStats, NetworkState, type NetworkStats, NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
-export { type CountryCode, closestServer, findRoomServer, getCountryCode, listServers, rankServers, type Server, type Servers } from "./networking/servers";
+export { type CountryCode, closestServer, findRoomServer, getCountryCode, listServers, pingServer, rankServers, rankServersByLatency, type Server, type Servers } from "./networking/servers";
 export { CrazyGamesPlatform } from "./platform/CrazyGames";
 export { type CreatePlatformOptions, createPlatform, detectPlatform } from "./platform/detect";
 export { MSN_PARAM, MsnPlatform } from "./platform/Msn";
