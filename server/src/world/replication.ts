@@ -16,6 +16,9 @@ export class Slot {
 	spawnEnd: number;
 	updateStart: number;
 	updateEnd: number;
+	/** The last frame it was in view for, and the last one it came into view in. */
+	shown: number;
+	entered: number;
 
 	public constructor() {
 		this.generation = -1;
@@ -23,10 +26,12 @@ export class Slot {
 		this.spawnEnd = -1;
 		this.updateStart = -1;
 		this.updateEnd = -1;
+		this.shown = -1;
+		this.entered = -1;
 	}
 }
 
-/** The entities one socket holds a copy of, as of the last frame built for it. */
+/** The entities one socket holds a copy of, as of the last frame built for it, in the order it was given them. `next` is empty between frames. */
 export class Seen {
 	public known: Set<Entity<any>>;
 	public next: Set<Entity<any>>;
@@ -59,7 +64,11 @@ export class Replication {
 	private readonly records = new BufferWriter(REPLICATION_BUFFER_SIZE, true);
 	private readonly writer = new BufferWriter(REPLICATION_BUFFER_SIZE, true);
 
+	/** What the frame being built shows, each entity once. */
+	private readonly shown: Entity<any>[] = [];
+
 	private generation = 0;
+	private frames = 0;
 
 	public constructor(private readonly registry: EntityRegistry<any>) {}
 
@@ -77,13 +86,19 @@ export class Replication {
 	 */
 	public frame(seen: Seen, visible: Iterable<Entity<any>>, time: number): Uint8Array<ArrayBuffer> | undefined {
 		const { known, next } = seen;
-		const writer = this.writer;
+		const { writer, shown } = this;
+		const frame = ++this.frames;
+
+		shown.length = 0;
 
 		for (const entity of visible) {
-			if (entity.alive) {
-				next.add(entity);
+			if (entity.alive && entity.slot.shown !== frame) {
+				entity.slot.shown = frame;
+				shown.push(entity);
 			}
 		}
+
+		const same = Replication.matches(known, shown);
 
 		writer.reset(1);
 
@@ -92,10 +107,12 @@ export class Replication {
 		const despawnCountOffset = writer.advanceBytes(2);
 		let despawns = 0;
 
-		for (const entity of known) {
-			if (!next.has(entity)) {
-				writer.writeUint16(entity.id);
-				despawns++;
+		if (!same) {
+			for (const entity of known) {
+				if (entity.slot.shown !== frame) {
+					writer.writeUint16(entity.id);
+					despawns++;
+				}
 			}
 		}
 
@@ -104,12 +121,16 @@ export class Replication {
 		const spawnCountOffset = writer.advanceBytes(2);
 		let spawns = 0;
 
-		for (const entity of next) {
-			if (!known.has(entity)) {
-				const slot = this.spawn(entity);
+		if (!same) {
+			for (const entity of shown) {
+				if (!known.has(entity)) {
+					const slot = this.spawn(entity);
 
-				this.copy(slot.spawnStart, slot.spawnEnd);
-				spawns++;
+					slot.entered = frame;
+
+					this.copy(slot.spawnStart, slot.spawnEnd);
+					spawns++;
+				}
 			}
 		}
 
@@ -117,29 +138,63 @@ export class Replication {
 
 		const updateCountOffset = writer.advanceBytes(2);
 		let updates = 0;
+		let start = 0;
+		let end = 0;
 
-		for (const entity of next) {
-			if (known.has(entity)) {
+		for (const entity of shown) {
+			if (entity.slot.entered !== frame) {
 				const slot = this.update(entity);
 
 				if (slot.updateEnd > slot.updateStart) {
-					this.copy(slot.updateStart, slot.updateEnd);
+					if (slot.updateStart !== end) {
+						this.copy(start, end);
+						start = slot.updateStart;
+					}
+
+					end = slot.updateEnd;
 					updates++;
 				}
 			}
 		}
 
+		this.copy(start, end);
+
 		writer.writeUint16(updates, updateCountOffset);
 
-		known.clear();
-		seen.known = next;
-		seen.next = known;
+		if (!same) {
+			for (const entity of shown) {
+				next.add(entity);
+			}
+
+			known.clear();
+			seen.known = next;
+			seen.next = known;
+		}
+
+		shown.length = 0;
 
 		if (despawns === 0 && spawns === 0 && updates === 0) {
 			return undefined;
 		}
 
 		return writer.buffer.subarray(0, writer.offset) as Uint8Array<ArrayBuffer>;
+	}
+
+	/** Whether a socket holds exactly those entities, in that order. */
+	private static matches(known: ReadonlySet<Entity<any>>, shown: readonly Entity<any>[]): boolean {
+		if (known.size !== shown.length) {
+			return false;
+		}
+
+		let index = 0;
+
+		for (const entity of known) {
+			if (entity !== shown[index++]) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private slot(entity: Entity<any>): Slot {
@@ -201,8 +256,10 @@ export class Replication {
 		return slot;
 	}
 
-	/** A record into the frame. The writer grows by doubling, so a frame of thousands of spawns costs a handful of copies. */
+	/** Records lying side by side into the frame, none when `end` is `start`. The writer grows by doubling, so a frame of thousands of spawns costs a handful of copies. */
 	private copy(start: number, end: number): void {
-		this.writer.writeBytes(this.records.buffer, start, end);
+		if (end > start) {
+			this.writer.writeBytes(this.records.buffer, start, end);
+		}
 	}
 }

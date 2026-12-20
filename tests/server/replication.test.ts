@@ -3,7 +3,7 @@ import { Group } from "three";
 import { Quaternion } from "../../shared/math/quaternion";
 import { initPhysics } from "../../shared/physics/rapier";
 import { defineEntities } from "../../shared/world/registry";
-import { ClientBox, createMirror, createRoom, createSocket, deliver, replicate } from "../fixtures";
+import { type Box, ClientBox, createMirror, createRoom, createSocket, deliver, replicate } from "../fixtures";
 
 const QUARTER_DEGREE = (0.25 * Math.PI) / 180;
 
@@ -160,6 +160,43 @@ describe("replication", () => {
 		replicate(room, client, socket);
 
 		expect(client.get(box.id, ClientBox)?.position.x).toBe(4);
+	});
+
+	test("an entity listed twice counts once, and hides nothing that left view", () => {
+		const { room, client, socket } = setup();
+		const first = room.spawn("box", { x: 1, fixed: true });
+		const second = room.spawn("box", { x: 2, fixed: true });
+
+		replicate(room, client, socket, [first, second, first]);
+
+		expect(client.entities.size).toBe(2);
+
+		replicate(room, client, socket, [first, first]);
+
+		expect([...client.entities.keys()]).toEqual([first.id]);
+	});
+
+	test("one leaving view as another enters, and another order, each leave the client with what is in view, up to date", () => {
+		const { room, client, socket } = setup();
+		const [a, b, c] = [1, 2, 3].map((x) => room.spawn("box", { x, fixed: true })) as [Box, Box, Box];
+		const move = () => {
+			for (const box of [a, b, c]) {
+				box.position.add(0, 1, 0);
+			}
+
+			room.update(1 / 60);
+		};
+
+		for (const visible of [[a, b], [a, c], [c, a], [c, a], [b, c, a], [c]]) {
+			move();
+			replicate(room, client, socket, visible);
+
+			expect([...client.entities.keys()].sort()).toEqual(visible.map(({ id }) => id).sort());
+
+			for (const box of visible) {
+				expect(client.get(box.id, ClientBox)!.targetPosition.y).toBeCloseTo(box.position.y, 5);
+			}
+		}
 	});
 
 	test("a frame carries the room's time to the millisecond", () => {
