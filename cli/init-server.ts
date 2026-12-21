@@ -1,15 +1,26 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DEFAULT_PORT, type DeployConfig, loadServers, SERVERS_PATH, SSH_OPTIONS, sshPath } from "./config";
+import { DEFAULT_PORT, type DeployConfig, loadServers, SERVERS_PATH, SSH_OPTIONS, servicePort, sshPath } from "./config";
 
-/** What preparing one host takes: who to log in as, with which key, and every game port its instances listen on. */
+/** What preparing one host takes: who to log in as, with which key, and every port its instances and services listen on. */
 export type ServerPlan = { host: string; user: string; key: string; ports: number[] };
 
-/** Every host in the config, each once, with the ports of all its instances across every target. */
+/** Every host in the config, each once, with the ports of all its instances and services across every target. */
 export function planServers(config: DeployConfig, dir: string): ServerPlan[] {
 	const plans = new Map<string, ServerPlan>();
 
 	for (const target of Object.values(config.targets ?? {})) {
+		for (const [id, service] of Object.entries(target.services ?? {})) {
+			const plan = plans.get(service.host) ?? { host: service.host, user: service.user, key: path.resolve(dir, service.key ?? config.key), ports: [] };
+			const port = servicePort(id, service, dir);
+
+			if (!plan.ports.includes(port)) {
+				plan.ports.push(port);
+			}
+
+			plans.set(service.host, plan);
+		}
+
 		for (const server of target.servers) {
 			const plan = plans.get(server.host) ?? { host: server.host, user: server.user, key: path.resolve(dir, server.key ?? config.key), ports: [] };
 

@@ -522,12 +522,21 @@ Types from the components' modules: `GridPosition`, `GridDirection`, `GridLayout
 ## `phoenix` (command, run from the game's root)
 
 ```
-phoenix setup                server/env/.env from server/env/.env.template (kept when it exists), and server/ssl
+phoenix setup                server/env/.env from server/env/.env.template, and each service's env/.env from its own
+                             (kept when they exist), server/ssl, and .keys/ (an empty github.json, the keys still missing)
 phoenix dev [--port <n>] [--client-port <n>] [--no-open]
                              game server (bun --watch, from the root) and client (vite in client/) together;
-                             --port also points the client at it; --client-port runs beside another dev server
-phoenix deploy               version prompt, tag, deploy branch moved to main, servers restarted (README → Deploying)
-phoenix init-server <host>   prepare a host from scripts/servers.json (server_init.sh over SSH); no host: list them
+                             --port also points the client at it; --client-port runs beside another dev server;
+                             each service (package.json "phoenix": { "services": ["accounts"] }: <id>/src/index.ts,
+                             <id>/env/.env) runs beside them, watched, once it has its .env; one stopping leaves the game up
+phoenix deploy               version prompt (package.json's), gameVersion bumped only when the protocol changed (asked;
+                             PROTOCOL_FILES plus servers.json's `protocol`), tag, deploy branch moved to main, the target's
+                             `after` commands (DEPLOY_VERSION, DEPLOY_RELEASE, DEPLOY_BRANCH), then once the images and
+                             Cloudflare's client are built (`site`, else client/wrangler.jsonc's name) servers restarted
+                             and each of the target's `services` brought up (ghcr.io/<repo>-<id>:<branch>, restarted
+                             only when its image or settings changed) (README → Deploying)
+phoenix init-server <host>   prepare a host from scripts/servers.json (server_init.sh over SSH), opening its instances'
+                             and services' ports; no host: list them
 ```
 
 Expects the template's layout: client/, server/src/index.ts, server/env/, scripts/servers.json, .keys/github.json, shared/config.json and package.json.

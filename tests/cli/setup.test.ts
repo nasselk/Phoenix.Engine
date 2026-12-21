@@ -41,6 +41,35 @@ describe("setup", () => {
 		expect(fs.readFileSync(env, "utf-8")).toBe("PORT=4000\n");
 	});
 
+	test("creates each listed service's env from its template, and .keys with an empty github.json kept once filled in", () => {
+		spyOn(console, "log").mockImplementation(() => {});
+
+		const root = game();
+
+		fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ phoenix: { services: ["accounts"] } }));
+		fs.mkdirSync(path.join(root, "accounts/env"), { recursive: true });
+		fs.writeFileSync(path.join(root, "accounts/env/.env.template"), "PORT=3100\n");
+
+		setup(root);
+
+		expect(fs.readFileSync(path.join(root, "accounts/env/.env"), "utf-8")).toBe("PORT=3100\n");
+		expect(JSON.parse(fs.readFileSync(path.join(root, ".keys/github.json"), "utf-8"))).toEqual({ user: "", token: "" });
+		expect(fs.statSync(path.join(root, ".keys/ssl")).isDirectory()).toBe(true);
+
+		fs.writeFileSync(path.join(root, ".keys/github.json"), '{"user":"me","token":"t"}');
+		setup(root);
+
+		expect(fs.readFileSync(path.join(root, ".keys/github.json"), "utf-8")).toBe('{"user":"me","token":"t"}');
+	});
+
+	test("refuses a service without its env template", () => {
+		const root = game();
+
+		fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ phoenix: { services: ["accounts"] } }));
+
+		expect(() => setup(root)).toThrow("No accounts/env/.env.template");
+	});
+
 	test("refuses a folder that is not a game", () => {
 		expect(() => setup(tmpdir())).toThrow("No server/env/.env.template");
 	});

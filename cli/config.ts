@@ -27,12 +27,38 @@ export type Server = {
 	instances: Instance[];
 };
 
-export type Target = { env?: EnvironmentSource; servers: Server[] };
+/** A service the game runs beside its game servers (an account service, an API): one container on its own host, pulled from `ghcr.io/<repo>-<id>:<branch>`. */
+export type Service = {
+	/** The container's name on its host; the service's id when left out. */
+	name?: string;
+	user: string;
+	host: string;
+	key?: string;
+	/** Its port, opened in the host's firewall; `PORT` in its env when left out. */
+	port?: number;
+	/** Its own settings, never the game servers'. */
+	env?: EnvironmentSource;
+	ssl?: SSL;
+	memory?: string;
+};
+
+export type Target = {
+	env?: EnvironmentSource;
+	servers: Server[];
+	/** The services this branch runs, by id: the folder they live in and the image's suffix. */
+	services?: Record<string, Service>;
+	/** Shell commands run from the game's root once the branch has moved (an upload to a portal), told `DEPLOY_VERSION`, `DEPLOY_RELEASE` and `DEPLOY_BRANCH`; a failure never stops the servers going out. */
+	after?: string[];
+};
 
 export type DeployConfig = {
 	key: string;
 	env?: EnvironmentSource;
 	ssl?: SSL;
+	/** Files and folders that are the protocol whatever changes in them, on top of `PROTOCOL_FILES`. */
+	protocol?: string[];
+	/** The Cloudflare Worker building the client, whose check the deploy waits for; the `name` in `client/wrangler.jsonc` when left out. */
+	site?: string;
 	targets?: Record<string, Target>;
 };
 
@@ -53,6 +79,57 @@ export function loadServers(root: string = process.cwd()): { config: DeployConfi
 	}
 
 	return { config: JSON.parse(fs.readFileSync(file, "utf-8")), dir: path.dirname(file) };
+}
+
+/** An env file (a path from `dir`) or an object, as the settings a container gets. */
+export function readEnvironment(source: EnvironmentSource | undefined, dir: string): Environment {
+	if (!source) return {};
+	if (typeof source !== "string") return source;
+
+	const filePath = path.resolve(dir, source);
+	if (!fs.existsSync(filePath)) {
+		console.warn(`Warning: Env file not found at ${filePath}`);
+		return {};
+	}
+
+	const env: Environment = { NODE_ENV: "production" };
+
+	for (const line of fs.readFileSync(filePath, "utf-8").split(/\r?\n/)) {
+		const trimmed = line.trim();
+		if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+		const eq = trimmed.indexOf("=");
+		const key = trimmed.slice(0, eq).trim();
+		let value = trimmed.slice(eq + 1).trim();
+
+		if (value[0] === '"' || value[0] === "'") {
+			// Quoted value: take everything up to the matching closing quote,
+			// dropping any inline comment that follows it.
+			const quote = value[0];
+			const end = value.indexOf(quote, 1);
+			value = end === -1 ? value.slice(1) : value.slice(1, end);
+		} else {
+			// Unquoted value: a `#` preceded by whitespace begins an inline comment
+			// (e.g. `SANDBOX=true # ...` must yield "true", not "true # ...").
+			const comment = value.search(/\s#/);
+			if (comment !== -1) value = value.slice(0, comment);
+			value = value.trim();
+		}
+
+		env[key] = value;
+	}
+
+	return env;
+}
+
+/** The port a service listens on: its entry's `port`, else `PORT` in its env. */
+export function servicePort(id: string, service: Service, dir: string): number {
+	const port = service.port ?? Number(readEnvironment(service.env, dir).PORT);
+
+	if (!Number.isInteger(port) || port < 1 || port > 65535) {
+		throw new Error(`The service ${id} in ${SERVERS_PATH} has no port: give it one, or PORT in its env.`);
+	}
+
+	return port;
 }
 
 /** A path ssh and scp accept on every platform. */
