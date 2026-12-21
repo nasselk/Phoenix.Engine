@@ -20,6 +20,7 @@ export { PokiPlatform } from "./platform/Poki";
 export { Camera } from "./rendering/Camera";
 export { EditorView } from "./rendering/lib/editor/EditorView";
 export { RenderSystem, RenderSystemState } from "./rendering/RenderSystem";
+export { nextFrame } from "./utils/frames";
 export { Languages } from "./utils/languages";
 export { isMobileDevice } from "./utils/mobile";
 export { SettingsStorage } from "./utils/settings";

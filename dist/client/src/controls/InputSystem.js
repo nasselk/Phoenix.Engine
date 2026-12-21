@@ -53,7 +53,38 @@ export class InputSystem {
         element.addEventListener("mousedown", this.handlers.mousedown);
         window.addEventListener("mouseup", this.handlers.mouseup);
         window.addEventListener("blur", this.handlers.blur);
+        void this.layoutReady;
         this.initialized = true;
+    }
+    /** Settles once the browser has said what each key prints on the player's own layout, or that it cannot: `keyLabel` follows it from then on. */
+    get layoutReady() {
+        this.layoutRead ?? (this.layoutRead = Promise.resolve(globalThis.navigator?.keyboard?.getLayoutMap?.())
+            .then((map) => {
+            this.layout = map;
+        })
+            .catch(() => { }));
+        return this.layoutRead;
+    }
+    /**
+     * A key's name as the player knows it, from its physical code: `names[code]` when the game gives one (in the player's
+     * language: "Space", "Left click"), else what the key prints on the player's layout (Q for KeyA on AZERTY, once
+     * `layoutReady` has settled), else the code without its `Key` or `Digit` prefix, else the code itself.
+     */
+    keyLabel(code, names = {}) {
+        const printed = this.layout?.get(code);
+        if (names[code] !== undefined) {
+            return names[code];
+        }
+        if (printed !== undefined && printed.trim() !== "") {
+            return printed.toUpperCase();
+        }
+        if (code.startsWith("Key")) {
+            return code.slice(3);
+        }
+        if (code.startsWith("Digit")) {
+            return code.slice(5);
+        }
+        return code;
     }
     /**
      * Binds physical keys to an action, after the ones it already has. Live: every existing subscriber

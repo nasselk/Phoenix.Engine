@@ -76,6 +76,11 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  ├─ backend                                "WebGL" | "WebGPU" | "WebGPU (WebGL 2)"
 │  ├─ view: HTMLCanvasElement                mount it: document.body.appendChild(engine.renderer.view)
 │  ├─ resolution                             fraction of device pixels; call resize() after changing
+│  ├─ warmUp(WarmUpOptions? { root?, target?, later? }) → Promise   compiles shaders before a frame draws them, never
+│  │                                         freezing the page: what is shown under root (the scene) first, as drawn into
+│  │                                         target; resolves then; what is hidden after, an object a frame, from `later`.
+│  │                                         Programs read once each, a frame apart; one object at a time where the driver
+│  │                                         cannot link in the background (Firefox, most phones). WebGL only
 │  ├─ resize(w?, h?), render(dt, now?), setFullscreen(b?), isFullscreen
 │  ├─ visible, width, height, ready, initialized: RenderSystemState
 │  ├─ createRenderingView(w?, h?), destroy(view?)   destroy(true) also removes the canvas
@@ -125,6 +130,9 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  ├─ isActionRunning(action), isInputPressed(code)
 │  ├─ mapActionToKeys(action, ...codes), unmapActionFromKeys(action, ...codes)
 │  ├─ onPressInput(cb) → unsubscribe          every key press, for rebinding screens
+│  ├─ keyLabel(code, names?) → string         a key's name to show: names[code] (the game's, in the player's language),
+│  │                                         else what it prints on the player's layout (Q for KeyA on AZERTY), else the
+│  │                                         code without Key/Digit; layoutReady settles once the layout is known
 │  ├─ isPrintableKey(event), init(element?), destroy()
 │  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse)…
 │
@@ -244,6 +252,7 @@ Languages<T>(base, others, baseLocale = "en-US")  a game's text in several langu
                                              the base first, each named in itself; load(locale) → its text, else another of its
                                              language (fr-CA → fr-FR), else base, filled in from base; each loaded once
 isMobileDevice() → { mobile, tablet, any }   DeviceType; phones and tablets by user agent (iPadOS's "Macintosh" one included), else a touch screen with a coarse pointer, a tablet from 600 px on its smallest side
+nextFrame() → Promise                        resolves once the page has drawn a frame: show something before heavy work
 
 Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its SDK behind one API; the base is the game's own
 │                                            page (no SDK: ready at once, no ads). Every method waits for `ready` and does nothing

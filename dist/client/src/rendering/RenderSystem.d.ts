@@ -4,6 +4,7 @@ import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import type { AssetManager } from "../assets/AssetManager";
 import { Camera } from "./Camera";
 import { Batcher } from "./lib/Batcher";
+import { type WarmUpOptions } from "./lib/ShaderWarmer";
 import { TextureBuilder } from "./lib/TextureBuilder";
 type RenderSystemEvents = {
     init: [renderer: HTMLCanvasElement];
@@ -49,6 +50,7 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
     /** A fraction of the screen's native resolution: 1 draws one pixel per device pixel, 0.5 half as many across. Call `resize()` after changing it. */
     resolution: number;
     private observer?;
+    private warmer?;
     private active;
     /** The canvas's shape at the last resize, which a camera made active is fitted to. */
     private aspect;
@@ -75,6 +77,13 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
      * @throws Error if the renderer is not initialized. Call init() before starting the rendering loop.
      */
     render(deltaTime: number, now?: number): void;
+    /**
+     * Compiles the shaders of what is under `root` (the scene by default) before a frame draws it, without freezing the
+     * page, as if drawn from the active camera into `target`: resolves once what is shown is ready, then compiles what is
+     * hidden an object a frame, from `later` on. Call it after adding a level, with the scene hidden meanwhile if it should
+     * not show half-ready. WebGL only: elsewhere it resolves at once.
+     */
+    warmUp(options?: WarmUpOptions): Promise<void>;
     /**
      * Sets the fullscreen mode of the application.
      *

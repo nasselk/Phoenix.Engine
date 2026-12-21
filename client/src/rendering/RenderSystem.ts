@@ -6,6 +6,7 @@ import type { AssetManager } from "../assets/AssetManager";
 import { waitForUserGesture } from "../utils/gesture";
 import { Camera } from "./Camera";
 import { Batcher } from "./lib/Batcher";
+import { ShaderWarmer, type WarmUpOptions } from "./lib/ShaderWarmer";
 import { TextureBuilder } from "./lib/TextureBuilder";
 
 type RenderSystemEvents = {
@@ -63,6 +64,8 @@ export class RenderSystem extends EventEmitter<RenderSystemEvents> {
 	public resolution: number;
 
 	private observer?: ResizeObserver;
+
+	private warmer?: ShaderWarmer;
 
 	private active: Camera;
 
@@ -169,6 +172,22 @@ export class RenderSystem extends EventEmitter<RenderSystemEvents> {
 		}
 
 		this.internals.render(this.scene, this.active);
+	}
+
+	/**
+	 * Compiles the shaders of what is under `root` (the scene by default) before a frame draws it, without freezing the
+	 * page, as if drawn from the active camera into `target`: resolves once what is shown is ready, then compiles what is
+	 * hidden an object a frame, from `later` on. Call it after adding a level, with the scene hidden meanwhile if it should
+	 * not show half-ready. WebGL only: elsewhere it resolves at once.
+	 */
+	public warmUp(options?: WarmUpOptions): Promise<void> {
+		if (!(this.internals instanceof WebGLRenderer)) {
+			return Promise.resolve();
+		}
+
+		this.warmer ??= new ShaderWarmer(this.internals, this.scene, () => this.active);
+
+		return this.warmer.warmUp(options);
 	}
 
 	/**

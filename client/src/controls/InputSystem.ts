@@ -46,6 +46,9 @@ export class InputSystem<const Action extends string = never> {
 	/** Where a mouse button has to go down to count: the game's view, so a click on the interface is not an action. */
 	private element?: HTMLElement | Window;
 	private initialized = false;
+	/** What each physical key prints on the player's layout, where the browser says. */
+	private layout?: ReadonlyMap<string, string>;
+	private layoutRead?: Promise<void>;
 
 	public constructor(options?: InputSystemOptions<Action>) {
 		const binds = options?.binds ?? ({} as Readonly<Record<Action, readonly string[]>>);
@@ -72,8 +75,47 @@ export class InputSystem<const Action extends string = never> {
 		element.addEventListener("mousedown", this.handlers.mousedown as EventListener);
 		window.addEventListener("mouseup", this.handlers.mouseup);
 		window.addEventListener("blur", this.handlers.blur);
+		void this.layoutReady;
 
 		this.initialized = true;
+	}
+
+	/** Settles once the browser has said what each key prints on the player's own layout, or that it cannot: `keyLabel` follows it from then on. */
+	public get layoutReady(): Promise<void> {
+		this.layoutRead ??= Promise.resolve((globalThis.navigator as { keyboard?: { getLayoutMap?: () => Promise<ReadonlyMap<string, string>> } } | undefined)?.keyboard?.getLayoutMap?.())
+			.then((map) => {
+				this.layout = map;
+			})
+			.catch(() => {});
+
+		return this.layoutRead;
+	}
+
+	/**
+	 * A key's name as the player knows it, from its physical code: `names[code]` when the game gives one (in the player's
+	 * language: "Space", "Left click"), else what the key prints on the player's layout (Q for KeyA on AZERTY, once
+	 * `layoutReady` has settled), else the code without its `Key` or `Digit` prefix, else the code itself.
+	 */
+	public keyLabel(code: string, names: Readonly<Record<string, string>> = {}): string {
+		const printed = this.layout?.get(code);
+
+		if (names[code] !== undefined) {
+			return names[code];
+		}
+
+		if (printed !== undefined && printed.trim() !== "") {
+			return printed.toUpperCase();
+		}
+
+		if (code.startsWith("Key")) {
+			return code.slice(3);
+		}
+
+		if (code.startsWith("Digit")) {
+			return code.slice(5);
+		}
+
+		return code;
 	}
 
 	/**

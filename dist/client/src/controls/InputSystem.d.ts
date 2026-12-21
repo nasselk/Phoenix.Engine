@@ -32,12 +32,23 @@ export declare class InputSystem<const Action extends string = never> {
     /** Where a mouse button has to go down to count: the game's view, so a click on the interface is not an action. */
     private element?;
     private initialized;
+    /** What each physical key prints on the player's layout, where the browser says. */
+    private layout?;
+    private layoutRead?;
     constructor(options?: InputSystemOptions<Action>);
     /**
      * Starts listening. Mouse buttons are bound only where they go down on `element` (the engine passes
      * its view), and are let go of anywhere, so a button released over the interface still stops.
      */
     init(element?: HTMLElement | Window): void;
+    /** Settles once the browser has said what each key prints on the player's own layout, or that it cannot: `keyLabel` follows it from then on. */
+    get layoutReady(): Promise<void>;
+    /**
+     * A key's name as the player knows it, from its physical code: `names[code]` when the game gives one (in the player's
+     * language: "Space", "Left click"), else what the key prints on the player's layout (Q for KeyA on AZERTY, once
+     * `layoutReady` has settled), else the code without its `Key` or `Digit` prefix, else the code itself.
+     */
+    keyLabel(code: string, names?: Readonly<Record<string, string>>): string;
     /**
      * Binds physical keys to an action, after the ones it already has. Live: every existing subscriber
      * follows the new keys, because callbacks are held against the action, not its keys.

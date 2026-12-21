@@ -29,6 +29,40 @@ function createInputs() {
 }
 
 describe("InputSystem", () => {
+	test("keyLabel names a key by the game's names, then by what it prints on the player's layout, then by its code", async () => {
+		const original = globalThis.navigator;
+
+		Object.defineProperty(globalThis, "navigator", {
+			value: {
+				keyboard: {
+					getLayoutMap: async () =>
+						new Map([
+							["KeyA", "q"],
+							["Space", " "],
+						]),
+				},
+			},
+			configurable: true,
+			writable: true,
+		});
+
+		try {
+			const { inputs } = createInputs();
+
+			expect(inputs.keyLabel("KeyA")).toBe("A");
+
+			await inputs.layoutReady;
+
+			expect(inputs.keyLabel("KeyA")).toBe("Q");
+			expect(inputs.keyLabel("Space", { Space: "Espace" })).toBe("Espace");
+			expect(inputs.keyLabel("Space")).toBe("Space");
+			expect(inputs.keyLabel("Digit4")).toBe("4");
+			expect(inputs.keyLabel("Pointer0", { Pointer0: "Left click" })).toBe("Left click");
+		} finally {
+			Object.defineProperty(globalThis, "navigator", { value: original, configurable: true, writable: true });
+		}
+	});
+
 	test("an action starts and stops with its key", () => {
 		const { inputs, down, up } = createInputs();
 		const log: string[] = [];
