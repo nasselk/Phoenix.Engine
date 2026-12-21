@@ -1,4 +1,5 @@
 import type { EditorView } from "phoenix.engine/client";
+
 import type { EditorState } from "./EngineEditor.types";
 
 /** Everything the editor shows and does, for the bars to read and change: `bindEditor` makes the view follow it. */

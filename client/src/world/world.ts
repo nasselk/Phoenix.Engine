@@ -1,5 +1,6 @@
 import type { BufferReader } from "@nasselk/binarypack";
 import { Group } from "three";
+
 import type { EntityOptions } from "../../../shared/world/entity";
 import type { OptionsOf, SpawnArguments } from "../../../shared/world/options";
 import type { EntityDefinitions } from "../../../shared/world/registry";

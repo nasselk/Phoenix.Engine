@@ -61,7 +61,7 @@
 		"build:client": "rm -rf dist/client && cd client && bun run build",
 		"build:server": "rm -rf dist/server && cd server && bun run build",
 		"release": "bun ./scripts/release.ts",
-		"check": "biome check --write && bun run --parallel --no-exit-on-error --workspaces types:check",
+		"check": "bun fmt && bun lint && bun run --parallel --no-exit-on-error --workspaces types:check",
 		"prepare": "husky || true"
 	},
 	"dependencies": {
@@ -74,10 +74,9 @@
 		"troika-three-text": "^0.54.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.11",
 		"@dimforge/rapier3d-simd-compat": "^0.21.0",
 		"@nasselk/binaryschema": "github:nasselk/BinarySchema#v1.1.0",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"@types/three": "^0.187.0",
 		"husky": "^9.1.7",
 		"typescript": "^7.1.2"

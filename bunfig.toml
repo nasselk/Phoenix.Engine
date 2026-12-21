@@ -1,0 +1,85 @@
+[fmt]
+useTabs = true
+tabWidth = 4
+printWidth = 320
+endOfLine = "lf"
+sortImports = true
+ignorePatterns = ["dist/**", "builds/**", "**/*.md"]
+
+[lint]
+typeAware = true
+ignorePatterns = ["dist/**", "builds/**"]
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "off"
+# Off: the client and server entry points export their own Entity and World over the shared ones on purpose.
+"import/export" = "off"
+# Off: `{}` is the default of the engine's generic context and data types, and the SocketData a game merges into.
+"@typescript-eslint/no-empty-object-type" = "off"
+
+# Off: blomp allows `any`, so these only repeat it.
+"@typescript-eslint/no-unsafe-argument" = "off"
+"@typescript-eslint/no-unsafe-assignment" = "off"
+"@typescript-eslint/no-unsafe-call" = "off"
+"@typescript-eslint/no-unsafe-member-access" = "off"
+"@typescript-eslint/no-unsafe-return" = "off"
+# Off: style for blomp, or wrong about bun:test's `await expect(...).rejects`.
+"@typescript-eslint/require-await" = "off"
+"@typescript-eslint/unbound-method" = "off"
+"@typescript-eslint/no-unnecessary-type-assertion" = "off"
+"@typescript-eslint/await-thenable" = "off"
+
+# Async mistakes
+"@typescript-eslint/no-floating-promises" = "error"
+"@typescript-eslint/return-await" = "error"
+"promise/no-nesting" = "error"
+"promise/no-return-wrap" = "error"
+"promise/no-promise-in-callback" = "error"
+"promise/no-return-in-finally" = "error"
+"promise/no-multiple-resolved" = "error"
+"promise/valid-params" = "error"
+"unicorn/no-single-promise-in-promise-methods" = "error"
+"unicorn/no-await-in-promise-methods" = "error"
+"unicorn/no-useless-promise-resolve-reject" = "error"
+
+# Imports and exports
+"import/no-cycle" = "error"
+"import/no-duplicates" = "error"
+"import/no-self-import" = "error"
+"import/no-mutable-exports" = "error"
+"import/named" = "error"
+"import/first" = "error"
+"import/no-commonjs" = "error"
+
+# Logic slips
+"eqeqeq" = "error"
+"radix" = "error"
+"no-self-compare" = "error"
+"no-unreachable-loop" = "error"
+"no-dupe-else-if" = "error"
+"default-case-last" = "error"
+"no-fallthrough" = "error"
+"array-callback-return" = "error"
+"no-template-curly-in-string" = "error"
+"no-return-assign" = "error"
+"@typescript-eslint/restrict-plus-operands" = "error"
+"@typescript-eslint/no-base-to-string" = "error"
+"@typescript-eslint/no-for-in-array" = "error"
+"@typescript-eslint/no-array-delete" = "error"
+
+# Errors that can be traced
+"no-throw-literal" = "error"
+"unicorn/throw-new-error" = "error"
+"unicorn/error-message" = "error"
+"@typescript-eslint/only-throw-error" = "error"
+
+# Listeners that come off, and what is going away
+"unicorn/no-invalid-remove-event-listener" = "error"
+"@typescript-eslint/no-deprecated" = "error"
+
+# TypeScript traps
+"@typescript-eslint/no-non-null-asserted-optional-chain" = "error"
+"@typescript-eslint/no-unsafe-declaration-merging" = "error"
+"@typescript-eslint/no-duplicate-enum-values" = "error"
+"@typescript-eslint/prefer-as-const" = "error"
+"@typescript-eslint/no-wrapper-object-types" = "error"

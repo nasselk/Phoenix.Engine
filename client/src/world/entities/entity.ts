@@ -1,4 +1,5 @@
 import type { BufferReader } from "@nasselk/binarypack";
+
 import { Entity as BaseEntity, type EntityOptions } from "../../../../shared/world/entity";
 import type { World } from "../world";
 

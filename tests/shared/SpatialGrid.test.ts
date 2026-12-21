@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { Vector3 } from "../../shared/math/vector3";
 import { SpatialGrid } from "../../shared/world/SpatialGrid";
 

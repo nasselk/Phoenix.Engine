@@ -50,6 +50,7 @@ function isEdge(text: string, index: number): boolean {
 
 // Control characters and XSS patterns
 const validationPatterns = [
+	// eslint-disable-next-line no-control-regex
 	/[\x00-\x1F\x7F]/, // Control characters
 ];
 
@@ -63,7 +64,7 @@ export function normalizeText(text: string): string {
 
 export function validateText(text: string, length: number | [number, number] = Infinity): boolean {
 	let min = 0;
-	let max = 0;
+	let max: number;
 
 	if (Array.isArray(length)) {
 		min = length[0];

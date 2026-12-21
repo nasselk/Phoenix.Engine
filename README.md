@@ -621,7 +621,7 @@ Since the command comes with the engine, a game gets deploy fixes by upgrading t
 bun run init          # install, set up git hooks
 bun run build         # compile client and server into dist/
 bun test              # engine tests (bun test tests)
-bun run check         # Biome (tabs, double quotes, 320 columns), then types in every workspace, Svelte included
+bun run check         # bun fmt (tabs, double quotes, 320 columns) and bun lint, then types in every workspace, Svelte included
 ```
 
 The repository is a Bun workspace: `client/` and `server/` build separately into one `dist/`, each compiling `shared/` with it, matching the `exports` map in [package.json](./package.json). There is no dev server here — the engine runs inside a game.

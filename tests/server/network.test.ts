@@ -3,7 +3,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
 import { field, generate, type Schemas } from "@nasselk/binaryschema";
+
 import { NetworkSystem } from "../../server/src/networking/NetworkSystem";
 import type { Schema } from "../../shared/networking/protocol";
 

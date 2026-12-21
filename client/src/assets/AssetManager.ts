@@ -2,6 +2,7 @@ import { LoadingManager, Material, Object3D, Texture, type WebGLRenderer } from 
 import type { GLTFLoaderPlugin, GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { WebGPURenderer } from "three/webgpu";
+
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { AssetCache, type AssetKind, type AssetKinds } from "./AssetCache";
 import { ModelLoader } from "./loaders/model";

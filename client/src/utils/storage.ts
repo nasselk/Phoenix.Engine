@@ -28,6 +28,7 @@ class InMemoryStorage implements Storage {
 	}
 }
 
+// eslint-disable-next-line import/no-mutable-exports -- a live binding: setStorage replaces it for every importer.
 export let storage: Storage = new InMemoryStorage();
 
 export function setStorage(repository: Storage): void {

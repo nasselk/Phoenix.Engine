@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, spyOn, test } from "bun:test";
+
 import type { PositionEntity } from "../../server/src/world/entities/position";
 import type { World } from "../../server/src/world/world";
 import { initPhysics, RAPIER } from "../../shared/physics/rapier";

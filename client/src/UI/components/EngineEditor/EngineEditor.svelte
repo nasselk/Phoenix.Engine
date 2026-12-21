@@ -4,21 +4,22 @@
 </script>
 
 <script lang="ts">
+	import Activity from "@lucide/svelte/icons/activity";
+	import AppWindow from "@lucide/svelte/icons/app-window";
+	import Axis3d from "@lucide/svelte/icons/axis-3d";
+	import Box from "@lucide/svelte/icons/box";
 	import Gamepad2 from "@lucide/svelte/icons/gamepad-2";
-	import Video from "@lucide/svelte/icons/video";
+	import Grid3x3 from "@lucide/svelte/icons/grid-3x3";
 	import MousePointer2 from "@lucide/svelte/icons/mouse-pointer-2";
 	import Move3d from "@lucide/svelte/icons/move-3d";
-	import Trash from "@lucide/svelte/icons/trash";
-	import Box from "@lucide/svelte/icons/box";
-	import Grid3x3 from "@lucide/svelte/icons/grid-3x3";
-	import Activity from "@lucide/svelte/icons/activity";
-	import Axis3d from "@lucide/svelte/icons/axis-3d";
 	import Sun from "@lucide/svelte/icons/sun";
-	import AppWindow from "@lucide/svelte/icons/app-window";
+	import Trash from "@lucide/svelte/icons/trash";
+	import Video from "@lucide/svelte/icons/video";
+
 	import GridCell from "../GridCell/GridCell.svelte";
 	import Grid from "../GridLayout/GridLayout.svelte";
-	import type { EditorTool, EngineEditorProps } from "./EngineEditor.types";
 	import EditorBar from "./EditorBar.svelte";
+	import type { EditorTool, EngineEditorProps } from "./EngineEditor.types";
 	import NavigationGizmo from "./NavigationGizmo.svelte";
 	import { editor } from "./state.svelte";
 
@@ -49,20 +50,8 @@
 <Grid>
 	<GridCell at="middle_left">
 		<div class="bars">
-			<EditorBar
-				label="Editor tools"
-				mode="one"
-				items={TOOLS}
-				active={(id) => editor.tool === id}
-				onpick={(id) => (editor.tool = id)}
-			/>
-			<EditorBar
-				label="Editor view toggles"
-				mode="many"
-				items={TOGGLES}
-				active={(id) => editor[id]}
-				onpick={(id) => (editor[id] = !editor[id])}
-			/>
+			<EditorBar label="Editor tools" mode="one" items={TOOLS} active={(id) => editor.tool === id} onpick={(id) => (editor.tool = id)} />
+			<EditorBar label="Editor view toggles" mode="many" items={TOGGLES} active={(id) => editor[id]} onpick={(id) => (editor[id] = !editor[id])} />
 		</div>
 	</GridCell>
 

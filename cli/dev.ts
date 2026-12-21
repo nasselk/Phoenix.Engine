@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+
 import { localServices } from "./services";
 
 export type DevOptions = {
@@ -89,6 +90,7 @@ export async function dev(options: DevOptions, root: string = process.cwd()): Pr
 		for (const child of [...children, ...services]) {
 			try {
 				child.kill(signal);
+				// eslint-disable-next-line no-empty
 			} catch {}
 		}
 	};

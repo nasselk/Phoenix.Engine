@@ -1,4 +1,5 @@
 import { Howl, type HowlOptions } from "howler";
+
 import type { AssetLoader } from "../AssetManager";
 
 /**

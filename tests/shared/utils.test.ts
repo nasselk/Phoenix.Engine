@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { extractRGBA } from "../../shared/utils/color";
 import { format } from "../../shared/utils/format";
 import { IDAllocator } from "../../shared/utils/IDAllocator";

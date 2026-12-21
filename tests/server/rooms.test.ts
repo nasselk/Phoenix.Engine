@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+
 import { Engine } from "../../server/src/engine";
 import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH } from "../../shared/networking/invite";
 import { initPhysics } from "../../shared/physics/rapier";

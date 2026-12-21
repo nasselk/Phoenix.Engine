@@ -1,4 +1,5 @@
 import type { BufferWriter } from "@nasselk/binarypack";
+
 import { Entity as BaseEntity, type EntityOptions } from "../../../../shared/world/entity";
 import { Slot } from "../replication";
 import type { World } from "../world";

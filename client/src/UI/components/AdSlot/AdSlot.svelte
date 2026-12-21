@@ -45,12 +45,7 @@
 </script>
 
 {#if ads.requestBannerAd || placeholder}
-	<div
-		class="adSlot {placeholder && 'placeholder'}"
-		bind:this={element}
-		{id}
-		style={`width: ${dimensions.width}px; height: ${dimensions.height}px; zoom: calc(${width} / ${dimensions.width}px);`}
-	></div>
+	<div class="adSlot {placeholder && 'placeholder'}" bind:this={element} {id} style={`width: ${dimensions.width}px; height: ${dimensions.height}px; zoom: calc(${width} / ${dimensions.width}px);`}></div>
 {/if}
 
 <style>

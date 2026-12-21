@@ -1,4 +1,4 @@
-import { DeepImmutable } from "../index.js";
+import type { DeepImmutable } from "../utils/types.js";
 import { clamp } from "./utils.js";
 
 /**

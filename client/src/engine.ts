@@ -6,7 +6,7 @@ import { AssetManager, type AssetManagerOptions } from "./assets/AssetManager";
 import { type AudioOptions, AudioSystem } from "./audio/AudioSystem";
 import { InputSystem, type InputSystemOptions } from "./controls/InputSystem";
 import { GameLoop, type GameLoopParams } from "./GameLoop";
-import { type NativeOptions, native } from "./native";
+import { native, type NativeOptions } from "./native";
 import { NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 import { RenderSystem, type RenderSystemOptions } from "./rendering/RenderSystem";
 import { isMobileDevice } from "./utils/mobile";

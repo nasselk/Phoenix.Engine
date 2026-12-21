@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { World as ClientWorld } from "../../client/src/world/world";
 import { defineEntities } from "../../shared/world/registry";
 import { ClientBox, createMirror } from "../fixtures";

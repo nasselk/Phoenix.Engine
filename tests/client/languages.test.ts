@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { Languages } from "../../client/src/utils/languages";
 
 const english = { menu: { play: "Play", quit: "Quit" }, keys: ["W", "A"] };

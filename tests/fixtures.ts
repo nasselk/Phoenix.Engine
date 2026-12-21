@@ -1,4 +1,5 @@
 import { BufferReader } from "@nasselk/binarypack";
+
 import { PositionEntity as ClientPositionEntity } from "../client/src/world/entities/position";
 import { World as ClientWorld } from "../client/src/world/world";
 import { MovingEntity } from "../server/src/world/entities/moving";

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { closestServer, findRoomServer, getCountryCode, listServers, rankServers, rankServersByLatency, type Server } from "../../client/src/networking/servers";
 
 const paris: Server = { id: "eu", name: "Paris", url: "https://eu.example", countryCode: "FR" };
@@ -6,6 +7,8 @@ const virginia: Server = { id: "us", name: "Virginia", url: "https://us.example"
 const tokyo: Server = { id: "asia", name: "Tokyo", url: "https://asia.example", countryCode: "JP" };
 
 afterEach(() => mock.restore());
+
+const urlOf = (input: URL | RequestInfo): string => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
 
 describe("listServers", () => {
 	test("flattens every mode and region into one list", () => {
@@ -53,7 +56,7 @@ describe("rankServersByLatency", () => {
 
 	const serve = () =>
 		spyOn(globalThis, "fetch").mockImplementation((async (input: URL | RequestInfo) => {
-			const url = String(input);
+			const url = urlOf(input);
 			const delay = Object.entries(delays).find(([origin]) => url.startsWith(origin))?.[1];
 
 			if (delay === undefined) {
@@ -70,7 +73,7 @@ describe("rankServersByLatency", () => {
 
 		expect(await rankServersByLatency([paris, down, east, west, tokyo], "US")).toEqual([west, down, east, paris, tokyo]);
 		expect(await rankServersByLatency([paris, east, west], "CA")).toEqual([west, east, paris]);
-		expect(fetch.mock.calls.some(([input]) => String(input).startsWith(paris.url))).toBe(false);
+		expect(fetch.mock.calls.some(([input]) => urlOf(input).startsWith(paris.url))).toBe(false);
 	});
 
 	test("keeps the ranking when none of them answers", async () => {
@@ -93,12 +96,12 @@ describe("getCountryCode", () => {
 		const fetch = spyOn(globalThis, "fetch").mockResolvedValue(new Response("ip=1.2.3.4\nloc=FR\ntls=TLSv1.3\n"));
 
 		expect(await getCountryCode(true)).toBe("FR");
-		expect(String(fetch.mock.calls[0]![0])).toBe("/cdn-cgi/trace");
+		expect(urlOf(fetch.mock.calls[0]![0])).toBe("/cdn-cgi/trace");
 
 		fetch.mockResolvedValue(new Response("loc=XX\n"));
 
 		expect(await getCountryCode()).toBeUndefined();
-		expect(String(fetch.mock.calls[1]![0])).toBe("https://www.cloudflare.com/cdn-cgi/trace");
+		expect(urlOf(fetch.mock.calls[1]![0])).toBe("https://www.cloudflare.com/cdn-cgi/trace");
 
 		fetch.mockRejectedValue(new Error("offline"));
 
@@ -109,7 +112,7 @@ describe("getCountryCode", () => {
 describe("findRoomServer", () => {
 	test("answers with the server that has the room, and undefined when none has it", async () => {
 		spyOn(globalThis, "fetch").mockImplementation((async (input: URL | RequestInfo) => {
-			const url = String(input);
+			const url = urlOf(input);
 
 			return url.startsWith(virginia.url) && url.includes("/rooms/ABCD") ? Response.json({ players: 2, maxPlayers: 8, public: false }) : new Response("Not found", { status: 404 });
 		}) as typeof fetch);

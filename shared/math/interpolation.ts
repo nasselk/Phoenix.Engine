@@ -1,5 +1,4 @@
 import { extractRGBA } from "../utils/color";
-
 import { normalizeAnglePI } from "./angle";
 import type { Quaternion } from "./quaternion";
 import type { Vector3Structure } from "./vector3";

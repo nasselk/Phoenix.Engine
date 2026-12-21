@@ -177,7 +177,7 @@ export class Thread<M extends ThreadMessages> {
 				}
 			}
 		} else if (kind === REQUEST) {
-			this.answer(event, data, requestID);
+			void this.answer(event, data, requestID);
 		} else {
 			this.settle(requestID, kind, data);
 		}

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DEFAULT_PORT, type DeployConfig, loadServers, SERVERS_PATH, SSH_OPTIONS, servicePort, sshPath } from "./config";
+
+import { DEFAULT_PORT, type DeployConfig, loadServers, SERVERS_PATH, servicePort, SSH_OPTIONS, sshPath } from "./config";
 
 /** What preparing one host takes: who to log in as, with which key, and every port its instances and services listen on. */
 export type ServerPlan = { host: string; user: string; key: string; ports: number[] };

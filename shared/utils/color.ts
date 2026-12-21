@@ -56,9 +56,9 @@ export function rgbaToHex(rgba: string): string {
 	const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
 	if (!match) return "";
 
-	const r = parseInt(match[1]).toString(16).padStart(2, "0");
-	const g = parseInt(match[2]).toString(16).padStart(2, "0");
-	const b = parseInt(match[3]).toString(16).padStart(2, "0");
+	const r = parseInt(match[1], 10).toString(16).padStart(2, "0");
+	const g = parseInt(match[2], 10).toString(16).padStart(2, "0");
+	const b = parseInt(match[3], 10).toString(16).padStart(2, "0");
 
 	return `#${r}${g}${b}`;
 }
@@ -80,9 +80,9 @@ export function extractRGBA(color: string): { r: number; g: number; b: number; a
 	const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
 	if (!match) return null;
 
-	const r = parseInt(match[1]);
-	const g = parseInt(match[2]);
-	const b = parseInt(match[3]);
+	const r = parseInt(match[1], 10);
+	const g = parseInt(match[2], 10);
+	const b = parseInt(match[3], 10);
 	const a = match[4] ? parseFloat(match[4]) : 1;
 
 	// Validate ranges

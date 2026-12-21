@@ -1,4 +1,5 @@
 import { type LoadingManager, type Texture, TextureLoader as ThreeTextureLoader } from "three";
+
 import type { AssetLoader } from "../AssetManager";
 import { applyRequestOptions, type RequestOptions } from "./request";
 

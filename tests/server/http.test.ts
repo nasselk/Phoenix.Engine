@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { BunRequest } from "bun";
+
 import { HttpGate } from "../../server/src/networking/http";
 
 function gate(origins: string[] | string, maxRequestRate = Infinity) {

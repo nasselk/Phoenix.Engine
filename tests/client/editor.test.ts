@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { DirectionalLight, Group, PointLight, Scene } from "three";
+
 import { EditorView } from "../../client/src/rendering/lib/editor/EditorView";
 
 /** An EditorView over a bare scene: the only part of the engine toggleShadows reaches. */

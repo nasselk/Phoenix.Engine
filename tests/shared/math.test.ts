@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getOppositeAngle, normalizeAnglePI } from "../../shared/math/angle";
 import { InterpolationCurve, Interpolator } from "../../shared/math/interpolation";
 import { ObservableQuaternion, Quaternion } from "../../shared/math/quaternion";

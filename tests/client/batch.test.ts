@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { BatchedMesh, BoxGeometry, BufferAttribute, Color, Group, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Object3D, Sprite, Vector3 } from "three";
+
 import { Batcher, type BatchOptions } from "../../client/src/rendering/lib/Batcher";
 
 function batch(root: Object3D, options?: BatchOptions): BatchedMesh[] {

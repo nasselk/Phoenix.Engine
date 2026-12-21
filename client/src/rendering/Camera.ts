@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Vector3 } from "three";
+
 import { type Vector3Structure } from "../../../shared";
 import { normalizeAnglePI } from "../../../shared/math/angle";
 import { clamp } from "../../../shared/math/utils";
@@ -176,6 +177,7 @@ export class Camera extends PerspectiveCamera {
 		try {
 			// Keeps the moves coming when a finger slides off the canvas. A pointer already gone refuses it.
 			(event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId);
+			// eslint-disable-next-line no-empty
 		} catch {}
 	};
 

@@ -1,7 +1,7 @@
 import { BufferReader, type Buffers } from "@nasselk/binarypack";
+
 import { MessageHandlers } from "../../../shared/networking/handlers";
 import { type Contract, type ContractOf, type InboundEvent, type MessagePayload, type OutboundEvent, Protocol, type SchemasFor, type SendPayload, SOCKET_ROUTE } from "../../../shared/networking/protocol";
-
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { error, log, warn } from "../../../shared/utils/logger";
 import { Interval, Timeout } from "../../../shared/utils/timers/timer";
@@ -170,7 +170,7 @@ export class NetworkSystem<
 				return await this.setupWebSocket(baseURL.replace(/^http/, "ws") + SOCKET_ROUTE);
 			} catch (err) {
 				if (attempt !== this.attempt) {
-					throw new Error("Connection superseded by a later connect or disconnect");
+					throw new Error("Connection superseded by a later connect or disconnect", { cause: err });
 				}
 
 				if (tried + 1 >= tries) {
@@ -187,7 +187,7 @@ export class NetworkSystem<
 					await wait(delay);
 
 					if (attempt !== this.attempt) {
-						throw new Error("Connection superseded by a later connect or disconnect");
+						throw new Error("Connection superseded by a later connect or disconnect", { cause: err });
 					}
 				} else {
 					warn("Network", `Connection to ${baseURL} failed, trying ${baseURLs[Math.floor(tried / attempts) + 1]}`, reason);
@@ -270,9 +270,9 @@ export class NetworkSystem<
 				this.onConnect();
 			});
 
-			socket.addEventListener("message", async (message: MessageEvent) => {
+			socket.addEventListener("message", (message: MessageEvent) => {
 				if (socket === this.socket) {
-					await this.handle(message.data);
+					void this.handle(message.data);
 				}
 			});
 
@@ -374,7 +374,7 @@ export class NetworkSystem<
 	 * @param data The payload, encoded with the *inbound* schema when the event has one.
 	 */
 	public simulate<K extends InboundEvent<C>>(event: K, data: MessagePayload<C, K>): void {
-		this.handle(this.protocol.encode(event, data as Buffers | Record<string, any>, true));
+		void this.handle(this.protocol.encode(event, data as Buffers | Record<string, any>, true));
 	}
 
 	private onConnect(): void {
@@ -465,7 +465,7 @@ export class NetworkSystem<
 
 	public destroy(): void {
 		this.statsTimer.clear();
-		this.disconnect();
+		void this.disconnect();
 		this.reconnectTimeout?.clear();
 
 		this.removeAllListeners();

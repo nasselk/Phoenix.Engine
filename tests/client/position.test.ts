@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+
 import { Interpolator } from "../../shared/math/interpolation";
 import { Quaternion } from "../../shared/math/quaternion";
 import { initPhysics } from "../../shared/physics/rapier";

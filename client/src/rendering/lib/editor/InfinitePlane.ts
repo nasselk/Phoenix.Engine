@@ -1,5 +1,6 @@
 import { Color, type ColorRepresentation, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial } from "three";
-import { FADE, FOLLOW_VERTEX, fadeUniforms } from "./shaders";
+
+import { FADE, fadeUniforms, FOLLOW_VERTEX } from "./shaders";
 
 export interface InfinitePlaneOptions {
 	readonly color?: ColorRepresentation;

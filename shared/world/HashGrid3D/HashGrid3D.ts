@@ -74,6 +74,7 @@ export class HashGrid3D<T extends Positioned = Positioned, Types extends HashGri
 	private readonly typeKeys: string[];
 	private readonly typeIndex: Map<string, number>;
 	private readonly classes: HashGridTypes[string][];
+	// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- keyed by any class.
 	private readonly classIndex: Map<Function, number>;
 	private readonly result: HashGridResult<ItemOf<T, Types>, Types>;
 	private cells: (Cell<ItemOf<T, Types>> | null)[];

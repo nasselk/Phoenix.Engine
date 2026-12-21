@@ -1,10 +1,11 @@
-import { type SpawnOptions, spawn } from "node:child_process";
+import { spawn, type SpawnOptions } from "node:child_process";
 import fs from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
-import { DEFAULT_PORT, type DeployConfig, type Environment, type EnvironmentSource, type Instance, loadServers, readEnvironment, SERVERS_PATH, type Server, type Service, SSH_OPTIONS, type SSL, servicePort, sshPath, type Target } from "./config";
+
+import { DEFAULT_PORT, type DeployConfig, type Environment, type EnvironmentSource, type Instance, loadServers, readEnvironment, type Server, SERVERS_PATH, type Service, servicePort, SSH_OPTIONS, sshPath, type SSL, type Target } from "./config";
 import { add, commit, mirror, push, readGit, runGit, tag, tagExists } from "./git";
 
 type Credentials = { ghUser: string; ghToken: string };
@@ -502,7 +503,7 @@ async function deployInstance(instance: Instance, server: Server, fullImage: str
 			console.log(`  → Syncing SSL certificates...`);
 			sslFlag = await syncSSL(instance.name, instance.ssl || server.ssl || config.ssl, server, sshKey, "/app/server/ssl");
 		} catch (sslError) {
-			throw new Error(`SSL sync failed: ${messageOf(sslError)}`);
+			throw new Error(`SSL sync failed: ${messageOf(sslError)}`, { cause: sslError });
 		}
 
 		const dockerCmd = getDockerCommand(instance, fullImage, finalEnv, sslFlag, ghUser, source);

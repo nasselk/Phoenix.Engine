@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { Server, ServerWebSocket } from "bun";
+
 import { NetworkSystem } from "../../client/src/networking/NetworkSystem";
 
 let server: Server<undefined> | undefined;
@@ -49,7 +51,7 @@ describe("NetworkSystem", () => {
 		const { url } = serve();
 
 		for (const attempts of [0, -1, 1.5, Number.NaN]) {
-			expect(client().connect(url, attempts)).rejects.toThrow(RangeError);
+			await expect(client().connect(url, attempts)).rejects.toThrow(RangeError);
 		}
 	});
 
@@ -72,7 +74,7 @@ describe("NetworkSystem", () => {
 		const network = client();
 		const disconnected = new Promise<number>((resolve) => network.on("disconnection", () => resolve(tries.refused)));
 
-		expect(network.connect(url, 2)).rejects.toThrow("closed before opening");
+		await expect(network.connect(url, 2)).rejects.toThrow("closed before opening");
 
 		expect(await disconnected).toBe(2);
 	}, 10_000);
@@ -97,7 +99,7 @@ describe("NetworkSystem", () => {
 	}, 10_000);
 
 	test("connect needs at least one server", async () => {
-		expect(client().connect([])).rejects.toThrow(RangeError);
+		await expect(client().connect([])).rejects.toThrow(RangeError);
 	});
 
 	test("a disconnect stops a connect still trying, and the latest of two connects wins", async () => {
@@ -111,7 +113,7 @@ describe("NetworkSystem", () => {
 
 		await network.disconnect();
 
-		expect(trying).rejects.toThrow("superseded");
+		await expect(trying).rejects.toThrow("superseded");
 
 		await Bun.sleep(1200);
 
@@ -123,7 +125,7 @@ describe("NetworkSystem", () => {
 		const first = network.connect(url);
 		const second = network.connect(url);
 
-		expect(first).rejects.toThrow("superseded");
+		await expect(first).rejects.toThrow("superseded");
 		await second;
 
 		expect(network.readyState).toBe(1);

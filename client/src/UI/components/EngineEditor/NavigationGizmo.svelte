@@ -73,21 +73,12 @@
 	const depths = AXES.map(() => 0);
 	const order = AXES.map((_, index) => index);
 
-	let pointer:
-		| { id: number; x: number; y: number; moved: number; axis?: EditorAxis }
-		| undefined;
+	let pointer: { id: number; x: number; y: number; moved: number; axis?: EditorAxis } | undefined;
 
 	$effect(() => {
-		const groups = AXES.map(
-			(axis) =>
-				layer.querySelector<SVGGElement>(`[data-axis="${axis.id}"]`)!,
-		);
-		const balls = groups.map(
-			(group) => group.querySelector<SVGGElement>(".ball")!,
-		);
-		const lines = groups.map(
-			(group) => group.querySelector("line") ?? undefined,
-		);
+		const groups = AXES.map((axis) => layer.querySelector<SVGGElement>(`[data-axis="${axis.id}"]`)!);
+		const balls = groups.map((group) => group.querySelector<SVGGElement>(".ball")!);
+		const lines = groups.map((group) => group.querySelector("line") ?? undefined);
 
 		let frame = requestAnimationFrame(draw);
 
@@ -145,9 +136,7 @@
 	function down(event: PointerEvent): void {
 		(event.currentTarget as Element).setPointerCapture(event.pointerId);
 
-		const axis = (event.target as Element)
-			.closest("[data-axis]")
-			?.getAttribute("data-axis") as EditorAxis | null;
+		const axis = (event.target as Element).closest("[data-axis]")?.getAttribute("data-axis") as EditorAxis | null;
 
 		pointer = {
 			id: event.pointerId,
@@ -188,26 +177,12 @@
 	}
 </script>
 
-<svg
-	class="gizmo"
-	viewBox="-50 -50 100 100"
-	role="img"
-	aria-label="View navigation: click an axis to look from it, drag to orbit"
-	onpointerdown={down}
-	onpointermove={move}
-	onpointerup={up}
-	onpointercancel={up}
->
+<svg class="gizmo" viewBox="-50 -50 100 100" role="img" aria-label="View navigation: click an axis to look from it, drag to orbit" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
 	<circle class="disc" r="49" />
 
 	<g bind:this={layer}>
 		{#each AXES as axis (axis.id)}
-			<g
-				class="axis"
-				class:positive={axis.positive}
-				data-axis={axis.id}
-				style:--color={colors[axis.axis]}
-			>
+			<g class="axis" class:positive={axis.positive} data-axis={axis.id} style:--color={colors[axis.axis]}>
 				{#if axis.positive}
 					<line x1="0" y1="0" x2="0" y2="0" />
 				{/if}

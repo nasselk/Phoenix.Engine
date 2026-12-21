@@ -3,8 +3,8 @@
 </script>
 
 <script lang="ts">
-	import type { GridCellProps } from "../GridLayout/GridLayout.types";
 	import { useGrid } from "../GridLayout/grid.svelte";
+	import type { GridCellProps } from "../GridLayout/GridLayout.types";
 
 	const props: GridCellProps = $props();
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { isMobileDevice } from "../../client/src/utils/mobile";
 
 const original = { navigator: globalThis.navigator, matchMedia: (globalThis as any).matchMedia, screen: (globalThis as any).screen };

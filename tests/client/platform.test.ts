@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { CrazyGamesPlatform } from "../../client/src/platform/CrazyGames";
 import { createPlatform, detectPlatform } from "../../client/src/platform/detect";
 import { MSN_PARAM, MsnPlatform } from "../../client/src/platform/Msn";

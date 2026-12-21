@@ -1,4 +1,5 @@
 import { SRGBColorSpace, Texture } from "three";
+
 import type { AssetManager } from "../../assets/AssetManager";
 
 export class TextureBuilder {

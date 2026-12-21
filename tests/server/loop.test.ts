@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { GameLoop } from "../../server/src/GameLoop";
 
 async function run(turbo: boolean, seconds: number, onTick?: (deltaTime: number) => void): Promise<number[]> {
@@ -47,6 +48,7 @@ describe("GameLoop", () => {
 
 				const until = performance.now() + 300;
 
+				// eslint-disable-next-line no-empty
 				while (performance.now() < until) {}
 			}
 		});

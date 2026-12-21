@@ -1,5 +1,6 @@
 import { BufferReader, type Buffers } from "@nasselk/binarypack";
 import type { BunRequest, Server } from "bun";
+
 import { MessageHandlers } from "../../../shared/networking/handlers";
 import { type Contract, type ContractOf, type InboundEvent, type MessagePayload, type OutboundEvent, Protocol, type Schema, type SchemasFor, type SendPayload, SOCKET_ROUTE } from "../../../shared/networking/protocol";
 import { CounterMap } from "../../../shared/utils/CounterMap";
@@ -489,7 +490,7 @@ export class NetworkSystem<
 		this.http.resetRates();
 		this.socketIDs.clear();
 
-		this.server?.stop(true);
+		void this.server?.stop(true);
 
 		log("Networking Server", "Stopped the WebSocket server.");
 

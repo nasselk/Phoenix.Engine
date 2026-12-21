@@ -36,20 +36,7 @@
 </script>
 
 <script lang="ts">
-	const {
-		top = "auto",
-		left = "auto",
-		right = "20dvmin",
-		bottom = "20dvmin",
-		size = "25dvmin",
-		deadZone = 0.15,
-		stickyZone,
-		fade = true,
-		class: classes = "",
-		onstart,
-		onmove,
-		onstop,
-	}: JoystickProps = $props();
+	const { top = "auto", left = "auto", right = "20dvmin", bottom = "20dvmin", size = "25dvmin", deadZone = 0.15, stickyZone, fade = true, class: classes = "", onstart, onmove, onstop }: JoystickProps = $props();
 
 	let base: HTMLDivElement;
 	let stick: HTMLDivElement;
@@ -117,8 +104,7 @@
 
 		// What the game reads starts at 0 where the dead zone ends, so nothing jumps as it leaves it.
 		const pushed = reach / radius;
-		const distance =
-			pushed <= deadZone ? 0 : (pushed - deadZone) / (1 - deadZone);
+		const distance = pushed <= deadZone ? 0 : (pushed - deadZone) / (1 - deadZone);
 		const x = unitX * distance;
 		const y = -unitY * distance;
 
@@ -209,11 +195,7 @@
 		border-radius: 50%;
 		background: var(--joystick-base, var(--ui-sunken, rgb(0 0 0 / 0.16)));
 		/* Tinted with the accent rather than plain white: over a dark scene the ring has to be findable. */
-		border: var(
-			--joystick-base-border,
-			var(--outline) solid
-				color-mix(in srgb, var(--accent) 35%, transparent)
-		);
+		border: var(--joystick-base-border, var(--outline) solid color-mix(in srgb, var(--accent) 35%, transparent));
 		backdrop-filter: var(--joystick-blur, var(--ui-surface-blur, none));
 		z-index: var(--joystick-layer, 1);
 		/* A UI layer that lets presses through to the canvas must not let them through here. */
@@ -251,8 +233,7 @@
 		/* None, like the kit's primary button: the fill is the shape, and an outline on it only muddies it. */
 		border: var(--joystick-stick-border, none);
 		box-shadow:
-			inset 0 var(--line) 0
-				var(--ui-highlight-strong, rgb(255 255 255 / 0.18)),
+			inset 0 var(--line) 0 var(--ui-highlight-strong, rgb(255 255 255 / 0.18)),
 			var(--ui-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.3));
 		translate: -50% -50%;
 		/* Springs back when let go; while held, the transition is taken off so it follows the finger exactly. */
@@ -263,9 +244,6 @@
 
 	/* Held, it lifts to exactly what the kit's primary button does under a cursor, and nothing else changes. */
 	.held .stick {
-		background: var(
-			--joystick-stick-held,
-			var(--ui-accent-fill-hover, #2d6aed)
-		);
+		background: var(--joystick-stick-held, var(--ui-accent-fill-hover, #2d6aed));
 	}
 </style>

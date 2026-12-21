@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Group, Mesh, MeshStandardMaterial, Texture, type WebGLRenderer } from "three";
+
 import { AssetManager } from "../../client/src/assets/AssetManager";
 
 function gpu(maxAnisotropy: number): WebGLRenderer {

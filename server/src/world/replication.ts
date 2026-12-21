@@ -1,4 +1,5 @@
 import { BufferWriter } from "@nasselk/binarypack";
+
 import type { EntityRegistry } from "../../../shared/world/registry";
 import type { Entity } from "./entities/entity";
 

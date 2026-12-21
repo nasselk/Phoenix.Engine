@@ -1,5 +1,6 @@
 import type { ColliderDesc, RigidBody, RigidBodyDesc } from "@dimforge/rapier3d-simd-compat";
 import type { BufferWriter } from "@nasselk/binarypack";
+
 import { ObservableQuaternion, Quaternion } from "../../../../shared/math/quaternion";
 import { ObservableVector3, Vector3, type Vector3Structure } from "../../../../shared/math/vector3";
 import { RAPIER } from "../../../../shared/physics/rapier";
@@ -107,10 +108,10 @@ export abstract class PositionEntity<C> extends Entity<C> {
 	 * it, or `onTouchEnd`, and this entity's colliders report touches; any other entity they touch hears
 	 * of it too. Two fixed bodies never touch: one of the two must move.
 	 */
-	public onTouch(other: PositionEntity<any>): void {}
+	public onTouch(_other: PositionEntity<any>): void {}
 
 	/** Another entity stopped touching this one, moved apart or destroyed. */
-	public onTouchEnd(other: PositionEntity<any>): void {}
+	public onTouchEnd(_other: PositionEntity<any>): void {}
 
 	/** A pair of their colliders started or stopped touching. Called by the room after each step. */
 	public touch(other: PositionEntity<any>, started: boolean): void {

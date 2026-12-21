@@ -1,4 +1,5 @@
 import type { ServerWebSocket } from "bun";
+
 import type { Contract, InboundEvent, MessagePayload, OutboundEvent, Protocol, SendPayload } from "../../../shared/networking/protocol";
 import { CounterMap } from "../../../shared/utils/CounterMap";
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
@@ -19,7 +20,6 @@ type SocketEvents<C extends Contract> = {
  *   	interface SocketData { player?: Player }
  *   }
  */
-// biome-ignore lint/suspicious/noEmptyInterface: a game merges its own fields into it.
 export interface SocketData {}
 
 /** What Bun carries on the raw websocket. Set during the upgrade, before `open` runs. */

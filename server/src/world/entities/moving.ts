@@ -1,4 +1,5 @@
 import type { ColliderDesc, RigidBody, RigidBodyDesc } from "@dimforge/rapier3d-simd-compat";
+
 import type { World } from "../world";
 import { PositionEntity, type PositionEntityOptions } from "./position";
 

@@ -162,6 +162,7 @@ export class ProtocolChannel {
  * agree. The payload is whatever the event's schema wrote, or the caller's raw bytes when it has
  * none.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the contract types what a side built from it sends and receives.
 export class Protocol<C extends Contract = Contract> {
 	/** What this side receives: the table incoming codes are resolved against. */
 	public readonly in: ProtocolChannel;

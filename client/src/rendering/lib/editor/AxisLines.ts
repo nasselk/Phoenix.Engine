@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, type ColorRepresentation, Float32BufferAttribute, LineSegments, ShaderMaterial } from "three";
+
 import { FADE, fadeUniforms } from "./shaders";
 
 export interface AxisLinesOptions {

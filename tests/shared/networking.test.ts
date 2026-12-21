@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { MessageHandlers } from "../../shared/networking/handlers";
 import { ProtocolChannel } from "../../shared/networking/protocol";
 

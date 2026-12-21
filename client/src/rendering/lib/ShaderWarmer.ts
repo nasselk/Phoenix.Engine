@@ -1,4 +1,5 @@
 import type { Camera, Mesh, Object3D, Scene, WebGLProgram, WebGLRenderer, WebGLRenderTarget } from "three";
+
 import { nextFrame } from "../../utils/frames";
 
 export type WarmUpOptions = {

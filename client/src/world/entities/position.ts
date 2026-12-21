@@ -1,5 +1,6 @@
 import type { BufferReader } from "@nasselk/binarypack";
 import { Group } from "three";
+
 import { Quaternion } from "../../../../shared/math/quaternion";
 import { Vector3, type Vector3Structure } from "../../../../shared/math/vector3";
 import type { EntityOptions } from "../../../../shared/world/entity";
@@ -71,12 +72,12 @@ export abstract class PositionEntity<C> extends Entity<C> {
 	}
 
 	/** Bring the shown `position` to what the server said, `targetPosition`. By default it jumps there; override it to interpolate. */
-	protected updatePosition(deltaTime: number): void {
+	protected updatePosition(_deltaTime: number): void {
 		this.position.set(this.targetPosition);
 	}
 
 	/** Bring the shown `rotation` to what the server said, `targetRotation`. By default it jumps there; override it to interpolate. */
-	protected updateRotation(deltaTime: number): void {
+	protected updateRotation(_deltaTime: number): void {
 		this.rotation.set(this.targetRotation);
 	}
 

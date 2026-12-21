@@ -1,4 +1,5 @@
 import { getContext, setContext, untrack } from "svelte";
+
 import type { GridCellProps, GridDirection, GridPosition } from "./GridLayout.types";
 
 /** Each cell's default direction and layer, in reading order. */

@@ -1,4 +1,5 @@
 import type { Howl } from "howler";
+
 import type { AssetCache } from "../../assets/AssetCache";
 import { SoundLoader } from "../../assets/loaders/sound";
 
@@ -233,7 +234,7 @@ function dataURL(blob: Blob): Promise<string> {
 		const reader = new FileReader();
 
 		reader.onload = () => resolve(reader.result as string);
-		reader.onerror = () => reject(reader.error);
+		reader.onerror = () => reject(reader.error ?? new Error("Could not read the blob"));
 		reader.readAsDataURL(blob);
 	});
 }
