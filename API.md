@@ -40,9 +40,12 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 
 ```
 Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options), one per page
-├─ options: world { entities, context?, capacity?, seed? }, network? { in, out, simulation? { latency, loss } },
+├─ options: world { entities, context?, capacity? (∞ by default; a server room: 65535), seed? }, network? { in, out, simulation? { latency, loss } },
 │           inputs? { binds }, loop? { FPS, speed },
-│           assets? (AssetManagerOptions), renderer? (RenderSystemOptions), audio? { globalVolume, muteInitial },
+│           assets? (AssetManagerOptions { path?, draco? (decoder folder), ktx2? (transcoder folder), meshopt?, crossOrigin?, headers? }),
+│           renderer? (RenderSystemOptions { renderer?: "WebGL" | "WebGPU", resolution?, fullscreen?, backgroundColor?,
+│                      shadows?: ShadowMapType (unset: nothing casts), toneMapping?, exposure? = 1, three?: WebGLRendererParameters }),
+│           audio? { globalVolume, muteInitial },
 │           native? (boolean | { target, contextMenu, zoom, drag, viewport, focus, scroll }, on by default; focus: no Tab, and clicked buttons take no focus;
 │                                            scroll: arrows, Space, Page Up/Down, Home and End scroll nothing outside a text field, so a game in an iframe never scrolls its host)
 ├─ init(...promises)            builds renderer, audio, inputs, starts the loop; awaits the extra promises too
@@ -123,7 +126,7 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │     ├─ noise(duration, from = 1800, to = 200, volume = 0.3, start = 0)       low-passed noise
 │     ├─ layer(end, (context, output) => …)                       any Web Audio nodes
 │     ├─ save(name?) → Promise<Howl>          with a name, stored as "sound": engine.audio.play(name)
-│     └─ render() → AudioBuffer, download(name) (.wav), clear(), duration
+│     └─ render() → Promise<AudioBuffer>, download(name) → Promise (.wav), clear(), duration
 │
 ├─ inputs: InputSystem<Action>               actions are the keys of the binds option
 │  ├─ onActionStart(action, cb), onActionStop(action, cb) → unsubscribe
@@ -132,7 +135,8 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  ├─ onPressInput(cb) → unsubscribe          every key press, for rebinding screens
 │  ├─ keyLabel(code, names?) → string         a key's name to show: names[code] (the game's, in the player's language),
 │  │                                         else what it prints on the player's layout (Q for KeyA on AZERTY), else the
-│  │                                         code without Key/Digit; layoutReady settles once the layout is known
+│  │                                         code without Key/Digit
+│  ├─ layoutReady: Promise<void>             settles once the player's keyboard layout is known (at once where it cannot be)
 │  ├─ isPrintableKey(event), init(element?), destroy()
 │  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse)…
 │
@@ -193,16 +197,21 @@ Entity<C>                                    abstract
 Also exported: `CameraOptions`, `CameraTarget`, `EditorView`, `EditorViewOptions`, `EditorAxis`, `RenderSystem`, `RenderSystemState`, `RenderSystemOptions`, `BatchOptions`, `BatchedInstance`, `AssetManager`, `AssetCache`, `AssetKind`, `AssetKinds`, `AssetLoader`, `AssetManagerOptions`, `AssetManifest`, `AssetSource`, `AssetSources`, `SoundSource`, `AudioSystem`, `AudioOptions`, `SoundBuilder`, `SoundLayer`, `encodeWav(pcm)` → WAV bytes, `PCMSource`, `InputSystem`, `InputSystemOptions`, `ActionCallback`, `NetworkSystem`, `NetworkSystemOptions`, `NetworkState`, `NetworkStats`, `NetworkChannelStats`, `GameLoop`, `GameLoopParams`, `LoopStats`, `ClientWorldOptions`, `PositionEntityOptions` (`x y z pitch yaw roll`), `MovingEntityOptions`, `EngineOptions`, and:
 
 ```
-Camera extends three.PerspectiveCamera       new Camera(options?); the one camera, the game's and the editor's
+Camera extends three.PerspectiveCamera       new Camera(options?: CameraOptions); the one camera, the game's and the editor's
+│                                            options (defaults): fov 75, minHorizontalFov 60, near 0.1, far 1000, yaw 0, pitch 0.6,
+│                                            distance 14, min/maxDistance 4…40, min/maxZoom 0.5…10, rotateSpeed 0.0025, turnSpeed 2.5,
+│                                            tiltSpeed 1.5, zoomSpeed 0.001, pinchSpeed 1, panSpeed 0.03, flySpeed 20, boost 4, and any
+│                                            member below of the same name
 │                                            turns around `anchor` from yaw, pitch and distance; a mouse and fingers both drive it
 ├─ target?: {x,y,z}                          what the anchor follows; assign an entity's position. Read, never written
 ├─ anchor: Vector3                           the point it turns around, its own: copies target every frame, else flying and panning move it
 ├─ yaw, pitch, distance                      min/maxPitch (0.1…1.45 by default; ±Math.PI / 2 reaches straight up and down), min/maxDistance
 ├─ turn, tilt (-1…1), turnSpeed, tiltSpeed   turn and tilt every frame, from the game's actions or a stick
 ├─ flyForward, flyRight (-1…1), flyBoost     fly the anchor along the view every frame, at flySpeed (boost× while flyBoost); not with a target
+├─ flySpeed, boost                           units per second, and how many times faster while flyBoost
 │                                            the camera reads no keys: the game sets these from its actions
 ├─ turnsAbout: "anchor" | "eye"              what a drag, turn and tilt turn it around; "eye" looks around in place (never with a target)
-├─ zoomMode: "distance" | "lens"             what the wheel and a pinch change; lens within minZoom…maxZoom
+├─ zoomMode: "distance" | "lens"             what the wheel and a pinch change; lens within minZoom…maxZoom (members)
 ├─ dragging, zooming, panning                panning is off by default; it slides the anchor (never with a target)
 ├─ turnButton = 0, panButton = 2             mouse buttons; one finger turns, two pinch and slide
 ├─ rotateSpeed, touchRotateScale (2: a finger turns twice as far), zoomSpeed, pinchSpeed, panSpeed
@@ -306,7 +315,11 @@ Engine<In, Out, InSchemas, OutSchemas, D, C>                new Engine(options),
 ├─ on("init" | "destroy")
 │
 ├─ network: NetworkSystem
-│  ├─ options: in, out, limits { [event]: { maxRate, byteLength } } (byteLength left out: the event schema's min/maxByteLength), port, origins, TLS, proxied, http, ws
+│  ├─ options: in, out, limits { [event]: { maxRate, byteLength } } (byteLength: a number is an exact size, 0 no payload, or [min, max];
+│  │           left out: the event schema's min/maxByteLength), port = 3000, origins = "*", TLS? { key, cert }, proxied = false,
+│  │           http { maxRequestBodySize = 1 MiB, maxRequestRate = 30 per IP per second },
+│  │           ws { maxConnections = ∞ (also /infos maxPlayers), maxConnectionsPerIP = ∞, maxMessageSize = 16 KiB,
+│  │                maxBackPressure = 1 MiB, maxMessageRate = ∞, idleTimeout = 0 s }
 │  ├─ onMessage(event, (socket, data) => …) → remove   one handler per event: a second throws
 │  ├─ broadcast(topic, event, data?)
 │  ├─ route(path, request => Response)       extra GET routes, before init; request.params
@@ -322,7 +335,7 @@ Engine<In, Out, InSchemas, OutSchemas, D, C>                new Engine(options),
    └─ on("tickStart" [now] | "tick" [dt, now] | "tickEnd" [tickTime, now] | "stats" | "pause" | "resume" | "destroy")
 
 World (a room)                               engine.createRoom(); shares the query API below
-├─ inviteCode, maxPlayers, public, sockets: Set<Socket>, destroyed
+├─ inviteCode, maxPlayers, public, sockets: Set<Socket>, destroyed, hasAvailableSocketSlots
 ├─ physics: RAPIER.World                     gravity GRAVITY, stepped once a tick
 ├─ bodies: Set<PositionEntity>               entities with a body
 ├─ spawn(kind, options?)                     typed by the registry; throws when full; options.id (1–65535) is reserved, throws when taken
@@ -510,8 +523,9 @@ GridCell.svelte      content for one cell, inside a GridLayout: at (GridPosition
                      with a warning on conflict
 AdSlot.svelte        a banner ad: id, ads (BannerAds: the game's SDK, requestBannerAd?(id, width, height) → shown,
                      clearBannerAd?(id)), width = "300px" (drawn width, CSS), dimensions = { width: 300, height: 250 }
-                     (the banner's pixels, zoomed to `width`), onmount?(element) → cleanup (instead of requesting).
-                     Draws nothing when `ads.requestBannerAd` is missing; requests on mount, clears on unmount
+                     (the banner's pixels, zoomed to `width`), onmount?(element) → cleanup (instead of requesting),
+                     placeholder = false (a dashed box where no banner is served; --ad-placeholder-ink, --ad-placeholder-fill).
+                     Draws nothing when `ads.requestBannerAd` is missing, unless `placeholder`; requests on mount, clears on unmount
 EngineEditor.svelte  development editor: a vertical toolbar on the left (EditorTool: "none" | "camera" |
                      "select" | "move" | "remove"), the picked one highlighted, and under it toggles:
                      wireframe, grid and axes, shadows, stats, gizmo, game interface. props: view (the EditorView).
@@ -540,7 +554,8 @@ phoenix dev [--port <n>] [--client-port <n>] [--no-open]
                              game server (bun --watch, from the root) and client (vite in client/) together;
                              --port also points the client at it; --client-port runs beside another dev server;
                              each service (package.json "phoenix": { "services": ["accounts"] }: <id>/src/index.ts,
-                             <id>/env/.env) runs beside them, watched, once it has its .env; one stopping leaves the game up
+                             <id>/env/.env; ids in lowercase letters, digits and dashes) runs beside them, watched, once it
+                             has its .env; a service stopping leaves the game up, the server or client stopping stops both
 phoenix deploy               version prompt (package.json's), gameVersion bumped only when the protocol changed (asked;
                              PROTOCOL_FILES plus servers.json's `protocol`), tag, deploy branch moved to main, the target's
                              `after` commands (DEPLOY_VERSION, DEPLOY_RELEASE, DEPLOY_BRANCH), then once the images and
@@ -552,3 +567,13 @@ phoenix init-server <host>   prepare a host from scripts/servers.json (server_in
 ```
 
 Expects the template's layout: client/, server/src/index.ts, server/env/, scripts/servers.json, .keys/github.json, shared/config.json and package.json.
+
+scripts/servers.json (paths in it are relative to its folder; `env` is an env file's path or an object of variables):
+
+```
+{ key, env?, ssl? { key, cert }, protocol?: string[], site?: string, targets: { [branch]: Target } }
+Target    { env?, servers: Server[], services?: { [id]: Service }, after?: string[] }
+Server    { name?, user, host, key?, version?, env?, ssl?, instances: Instance[] }
+Instance  { name, port? = 443, version?, env?, ssl?, cpuShares?, memory? }
+Service   { name? (its id), user, host, key?, port? (else PORT in its env), env?, ssl?, memory? }
+```

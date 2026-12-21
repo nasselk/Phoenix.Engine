@@ -16,7 +16,8 @@ A library, not an application: games install it from GitHub and run its built `d
 | `server/src/` | `phoenix.engine/server` | Bun: `Engine`, `World` (a room), writing entities, `NetworkSystem`, `GameLoop`, replication |
 | `client/src/` | `phoenix.engine/client` | browser: `Engine`, `World` (a mirror), reading entities, rendering, cameras, input, audio, assets, editor |
 | `client/src/text/` | `phoenix.engine/text` | browser: `Text` (SDF text in the scene) |
-| `client/src/UI/components/` | `phoenix.engine/ui/*.svelte` | browser: `Joystick`, `GridLayout`, `GridCell`, `EngineEditor` (Svelte, compiled by the game) |
+| `client/src/UI/components/` | `phoenix.engine/ui/*.svelte` | browser: `Joystick`, `GridLayout`, `GridCell`, `AdSlot`, `EngineEditor` (Svelte, compiled by the game) |
+| `client/src/UI/settings/settings.svelte.ts` | `phoenix.engine/settings.svelte` | browser: `createSettings` (Svelte 5 runes, compiled by the game) |
 | `client/src/UI/native.css` | `phoenix.engine/native.css` | browser: app-like page styles |
 | `cli/` | `phoenix` (package `bin`) | Bun, in the game's folder: `phoenix setup`, `phoenix dev`, `phoenix deploy`, `phoenix init-server` (and `server_init.sh`, run on the server) |
 | `tests/` | — | Bun's test runner, against the source |
@@ -36,7 +37,7 @@ bun run release patch # tag and push a release: only when the user asks
 
 ## Tests
 
-`tests/` mirrors the engine: `shared/`, `server/` and `client/`, one file per module (`server/replication.test.ts`, `shared/math.test.ts`), plus `api-map.test.ts`. Rooms, boxes, sockets and frame delivery come from `tests/fixtures.ts`; never build them again in a test file.
+`tests/` mirrors the engine: `shared/`, `server/`, `client/` and `cli/`, one file per module (`server/replication.test.ts`, `shared/math.test.ts`), plus `api-map.test.ts`. Rooms, boxes, sockets and frame delivery come from `tests/fixtures.ts`; never build them again in a test file.
 
 - One `describe` per public class or function, named after it. Each test name states a behaviour of that API ("a still world sends nothing after the first frame"), never the bug that led to it.
 - Test the contracts games rely on and that break quietly: the wire, replication, physics sync, connections, input, timing, math. Not getters, not three.js or Rapier themselves.

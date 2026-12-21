@@ -17,13 +17,13 @@ ignorePatterns = ["dist/**", "builds/**"]
 # Off: `{}` is the default of the engine's generic context and data types, and the SocketData a game merges into.
 "@typescript-eslint/no-empty-object-type" = "off"
 
-# Off: blomp allows `any`, so these only repeat it.
+# Off: `any` is allowed, so these only repeat it.
 "@typescript-eslint/no-unsafe-argument" = "off"
 "@typescript-eslint/no-unsafe-assignment" = "off"
 "@typescript-eslint/no-unsafe-call" = "off"
 "@typescript-eslint/no-unsafe-member-access" = "off"
 "@typescript-eslint/no-unsafe-return" = "off"
-# Off: style for blomp, or wrong about bun:test's `await expect(...).rejects`.
+# Off: style here, or wrong about bun:test's `await expect(...).rejects`.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/unbound-method" = "off"
 "@typescript-eslint/no-unnecessary-type-assertion" = "off"

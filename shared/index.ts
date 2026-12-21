@@ -27,8 +27,7 @@ export { ObservableVector3, Vector3, type Vector3Structure } from "./math/vector
 export { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, type RoomOccupancy } from "./networking/invite";
 // Networking: the wire contract types both sides declare against
 export { type Contract, type ContractOf, type DecodedData, type EncodedData, type InboundEvent, type InboundSchemas, MAX_EVENTS, type MessagePayload, type OutboundEvent, type OutboundSchemas, Protocol, ProtocolChannel, type Schema, type SchemasFor, type SendPayload, type Side } from "./networking/protocol";
-// Physics: the integration and the collisions, the same on both sides, for a game that simulates on
-// either. A collider attaches to anything with a position, so a client can run what the server ran.
+// Physics: the gravity and epsilon both sides agree on; the simulation is Rapier's, exported by each side.
 export * from "./physics/index";
 // Utilities
 export { CounterMap } from "./utils/CounterMap";
