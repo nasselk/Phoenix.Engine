@@ -260,12 +260,15 @@ Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its S
 ├─ loadingStart(), loadingEnd(), gameplayStart(), gameplayStop()   repeats ignored: each change reaches the platform once, in order
 ├─ happytime(), login()                      login opens the platform's own window; the result is a "login" event
 ├─ setGameContext(context), clearGameContext()   what the player is doing, for platforms that attach it to reports (CrazyGames)
-├─ requestAd(kind: AdKind "midgame" | "rewarded") → shown   gameplay stops around it, resumes after; one at a time
+├─ requestAd(kind: AdKind "midgame" | "rewarded") → shown   gameplay stops around it, resumes after; gameplay asked
+│                                            meanwhile reaches the platform once it is over; one at a time
 ├─ requestBannerAd?(id, width, height), clearBannerAd?(id?)   where the platform has banners: pass the platform to AdSlot
 ├─ destroy()                                 stops listening to the platform, drops every listener
 └─ on("login" [user] | "logout" | "settings" [settings] | "invite" [code] | "adStart" [kind] | "adEnd" [kind, shown] | "adblock" [detected])
                                              invite: the platform asks the player into a room while playing; adStart: mute and stop
                                              reading input until adEnd, which follows every adStart (shown: played through)
+                                             logout: also the first time the platform says nobody is signed in, so a game
+                                             drops a session its platform account logged out of meanwhile
 CrazyGamesPlatform                           CrazyGames' SDK v3; controls everything above; its invite links open the game on CrazyGames
 PokiPlatform                                 Poki's SDK v2; controls fullscreen, chat (off) and the profanity filter; gameplay reaches Poki from
                                              the player's first input; not started when its init rejects (an ad blocker); links open poki.com

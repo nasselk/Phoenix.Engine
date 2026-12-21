@@ -63,6 +63,8 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     private playing;
     private reported;
     private advertising;
+    /** Whether the platform has said who is signed in yet. */
+    private looked;
     constructor(options?: PlatformOptions);
     /** Starts the platform, once, and settles `ready`. Subscribe first: it says what it knows as it starts. */
     init(): Promise<boolean>;
@@ -88,7 +90,8 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     login(): Promise<void>;
     /**
      * Shows an ad, when the platform has one to show: gameplay stops around it, `adStart` and `adEnd` bracket it, and it
-     * resolves true once it played through. One at a time: asked during another, it resolves false.
+     * resolves true once it played through. Gameplay the game asks for meanwhile reaches the platform once the ad is over.
+     * One at a time: asked during another, it resolves false.
      */
     requestAd(kind: AdKind): Promise<boolean>;
     /** Stops listening to the platform and drops every listener. */
@@ -104,7 +107,10 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     protected showAd(_kind: AdKind, _started: () => void): Promise<boolean>;
     /** The platform said what it decides for the player. */
     protected useSettings(settings: PlatformSettings): void;
-    /** Someone signed in, or no one is: a login or logout event when that changed. */
+    /**
+     * Someone signed in, or no one is: a login or logout event when that changed. The first word that no one is signed in
+     * is a logout too, so a game still holding a session from a platform account that logged out meanwhile drops it.
+     */
     protected useUser(user: PlatformUser | undefined): void;
     protected useAdblock(detected: boolean): void;
     /** Puts a room's code in the address bar, or takes it out, without reloading the page. */

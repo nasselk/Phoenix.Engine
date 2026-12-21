@@ -20,6 +20,8 @@ export class Platform extends EventEmitter {
         this.playing = false;
         this.reported = false;
         this.advertising = false;
+        /** Whether the platform has said who is signed in yet. */
+        this.looked = false;
         const url = new URL(window.location.href);
         this.roomParam = options.roomParam ?? "room";
         this.locale = navigator.language || "en-US";
@@ -102,17 +104,19 @@ export class Platform extends EventEmitter {
     }
     /**
      * Shows an ad, when the platform has one to show: gameplay stops around it, `adStart` and `adEnd` bracket it, and it
-     * resolves true once it played through. One at a time: asked during another, it resolves false.
+     * resolves true once it played through. Gameplay the game asks for meanwhile reaches the platform once the ad is over.
+     * One at a time: asked during another, it resolves false.
      */
     async requestAd(kind) {
         if (!(await this.ready) || this.advertising)
             return false;
-        const wasPlaying = this.playing;
         let started = false;
         let shown = false;
         this.advertising = true;
-        if (wasPlaying)
-            await this.gameplayStop();
+        if (this.reported) {
+            this.reported = false;
+            this.gameplay(false);
+        }
         try {
             shown = await this.showAd(kind, () => {
                 if (!started) {
@@ -127,8 +131,7 @@ export class Platform extends EventEmitter {
         this.advertising = false;
         if (started)
             this.emit("adEnd", kind, shown);
-        if (wasPlaying)
-            await this.gameplayStart();
+        await this.reportGameplay();
         return shown;
     }
     /** Stops listening to the platform and drops every listener. */
@@ -153,12 +156,17 @@ export class Platform extends EventEmitter {
         this.settings = settings;
         this.emit("settings", settings);
     }
-    /** Someone signed in, or no one is: a login or logout event when that changed. */
+    /**
+     * Someone signed in, or no one is: a login or logout event when that changed. The first word that no one is signed in
+     * is a logout too, so a game still holding a session from a platform account that logged out meanwhile drops it.
+     */
     useUser(user) {
         const previous = this.user;
+        const first = !this.looked;
+        this.looked = true;
         if (user === undefined) {
             this.user = undefined;
-            if (previous !== undefined)
+            if (previous !== undefined || first)
                 this.emit("logout");
         }
         else if (previous?.name !== user.name || previous?.token !== user.token) {
@@ -190,7 +198,7 @@ export class Platform extends EventEmitter {
         return code;
     }
     async reportGameplay() {
-        if ((await this.ready) && this.reported !== this.playing) {
+        if ((await this.ready) && !this.advertising && this.reported !== this.playing) {
             this.reported = this.playing;
             this.gameplay(this.playing);
         }

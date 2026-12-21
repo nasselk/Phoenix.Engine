@@ -147,6 +147,60 @@ describe("Platform", () => {
 		expect(platform.calls).toEqual(["gameplayStart", "gameplayStop", "gameplayStart"]);
 	});
 
+	test("gameplay asked while an ad covers the game reaches the platform only once the ad is over", async () => {
+		page("https://game.example/");
+		const platform = new Recorder();
+
+		await platform.init();
+
+		platform.ad = async (started) => {
+			started();
+			await platform.gameplayStart();
+			platform.calls.push("ad");
+
+			return true;
+		};
+
+		await platform.requestAd("midgame");
+
+		expect(platform.calls).toEqual(["ad", "gameplayStart"]);
+
+		platform.calls.length = 0;
+		platform.ad = async (started) => {
+			started();
+			await platform.gameplayStop();
+
+			return true;
+		};
+
+		await platform.requestAd("midgame");
+
+		expect(platform.calls).toEqual(["gameplayStop"]);
+	});
+
+	test("the first word that nobody is signed in is a logout, and later ones only after a login", () => {
+		page("https://game.example/");
+
+		class Users extends Platform {
+			public say(user?: { name: string }): void {
+				this.useUser(user);
+			}
+		}
+
+		const platform = new Users();
+		const events: string[] = [];
+
+		platform.on("login", (user) => events.push(`login ${user.name}`));
+		platform.on("logout", () => events.push("logout"));
+
+		platform.say();
+		platform.say();
+		platform.say({ name: "Ada" });
+		platform.say();
+
+		expect(events).toEqual(["logout", "login Ada", "logout"]);
+	});
+
 	test("an ad that never starts or fails resolves false, with no adStart or adEnd", async () => {
 		page("https://game.example/");
 		const platform = new Recorder();

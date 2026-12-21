@@ -75,6 +75,8 @@ export class Platform extends EventEmitter<PlatformEvents> {
 	private playing = false;
 	private reported = false;
 	private advertising = false;
+	/** Whether the platform has said who is signed in yet. */
+	private looked = false;
 
 	public constructor(options: PlatformOptions = {}) {
 		super();
@@ -179,18 +181,21 @@ export class Platform extends EventEmitter<PlatformEvents> {
 
 	/**
 	 * Shows an ad, when the platform has one to show: gameplay stops around it, `adStart` and `adEnd` bracket it, and it
-	 * resolves true once it played through. One at a time: asked during another, it resolves false.
+	 * resolves true once it played through. Gameplay the game asks for meanwhile reaches the platform once the ad is over.
+	 * One at a time: asked during another, it resolves false.
 	 */
 	public async requestAd(kind: AdKind): Promise<boolean> {
 		if (!(await this.ready) || this.advertising) return false;
 
-		const wasPlaying = this.playing;
 		let started = false;
 		let shown = false;
 
 		this.advertising = true;
 
-		if (wasPlaying) await this.gameplayStop();
+		if (this.reported) {
+			this.reported = false;
+			this.gameplay(false);
+		}
 
 		try {
 			shown = await this.showAd(kind, () => {
@@ -206,7 +211,8 @@ export class Platform extends EventEmitter<PlatformEvents> {
 		this.advertising = false;
 
 		if (started) this.emit("adEnd", kind, shown);
-		if (wasPlaying) await this.gameplayStart();
+
+		await this.reportGameplay();
 
 		return shown;
 	}
@@ -242,14 +248,20 @@ export class Platform extends EventEmitter<PlatformEvents> {
 		this.emit("settings", settings);
 	}
 
-	/** Someone signed in, or no one is: a login or logout event when that changed. */
+	/**
+	 * Someone signed in, or no one is: a login or logout event when that changed. The first word that no one is signed in
+	 * is a logout too, so a game still holding a session from a platform account that logged out meanwhile drops it.
+	 */
 	protected useUser(user: PlatformUser | undefined): void {
 		const previous = this.user;
+		const first = !this.looked;
+
+		this.looked = true;
 
 		if (user === undefined) {
 			this.user = undefined;
 
-			if (previous !== undefined) this.emit("logout");
+			if (previous !== undefined || first) this.emit("logout");
 		} else if (previous?.name !== user.name || previous?.token !== user.token) {
 			this.user = user;
 			this.emit("login", user);
@@ -286,7 +298,7 @@ export class Platform extends EventEmitter<PlatformEvents> {
 	}
 
 	private async reportGameplay(): Promise<void> {
-		if ((await this.ready) && this.reported !== this.playing) {
+		if ((await this.ready) && !this.advertising && this.reported !== this.playing) {
 			this.reported = this.playing;
 			this.gameplay(this.playing);
 		}
