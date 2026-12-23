@@ -80,7 +80,7 @@ export class NetworkSystem extends EventEmitter {
             }
             catch (err) {
                 if (attempt !== this.attempt) {
-                    throw new Error("Connection superseded by a later connect or disconnect");
+                    throw new Error("Connection superseded by a later connect or disconnect", { cause: err });
                 }
                 if (tried + 1 >= tries) {
                     throw err;
@@ -91,7 +91,7 @@ export class NetworkSystem extends EventEmitter {
                     warn("Network", `Connection to ${baseURL} failed, attempt ${retry + 2} of ${attempts} in ${Math.round(delay)} ms`, reason);
                     await wait(delay);
                     if (attempt !== this.attempt) {
-                        throw new Error("Connection superseded by a later connect or disconnect");
+                        throw new Error("Connection superseded by a later connect or disconnect", { cause: err });
                     }
                 }
                 else {
@@ -156,9 +156,9 @@ export class NetworkSystem extends EventEmitter {
                 resolve(socket);
                 this.onConnect();
             });
-            socket.addEventListener("message", async (message) => {
+            socket.addEventListener("message", (message) => {
                 if (socket === this.socket) {
-                    await this.handle(message.data);
+                    void this.handle(message.data);
                 }
             });
             socket.addEventListener("close", (event) => {
@@ -238,7 +238,7 @@ export class NetworkSystem extends EventEmitter {
      * @param data The payload, encoded with the *inbound* schema when the event has one.
      */
     simulate(event, data) {
-        this.handle(this.protocol.encode(event, data, true));
+        void this.handle(this.protocol.encode(event, data, true));
     }
     onConnect() {
         log("Network", "Connected to", this.baseURL + SOCKET_ROUTE);
@@ -306,7 +306,7 @@ export class NetworkSystem extends EventEmitter {
     }
     destroy() {
         this.statsTimer.clear();
-        this.disconnect();
+        void this.disconnect();
         this.reconnectTimeout?.clear();
         this.removeAllListeners();
     }

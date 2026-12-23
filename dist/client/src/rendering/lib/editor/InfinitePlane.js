@@ -1,5 +1,5 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial } from "three";
-import { FADE, FOLLOW_VERTEX, fadeUniforms } from "./shaders";
+import { FADE, fadeUniforms, FOLLOW_VERTEX } from "./shaders";
 export class InfinitePlane extends Mesh {
     constructor({ color = 0x3a3a3a, opacity = 1, height = 0, fadeDistance = 200, fadeStrength = 2 } = {}) {
         const material = new ShaderMaterial({

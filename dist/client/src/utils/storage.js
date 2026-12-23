@@ -22,6 +22,7 @@ class InMemoryStorage {
         this.store.set(key, value);
     }
 }
+// eslint-disable-next-line import/no-mutable-exports -- a live binding: setStorage replaces it for every importer.
 export let storage = new InMemoryStorage();
 export function setStorage(repository) {
     storage = repository;

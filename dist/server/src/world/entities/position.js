@@ -43,8 +43,8 @@ export class PositionEntity extends Entity {
         this.room.bodies.add(this);
         return this.body;
     }
-    onTouch(other) { }
-    onTouchEnd(other) { }
+    onTouch(_other) { }
+    onTouchEnd(_other) { }
     touch(other, started) {
         const pairs = (this.touching.get(other) ?? 0) + (started ? 1 : -1);
         if (pairs > 0) {

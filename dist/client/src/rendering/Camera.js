@@ -69,6 +69,7 @@ export class Camera extends PerspectiveCamera {
             try {
                 // Keeps the moves coming when a finger slides off the canvas. A pointer already gone refuses it.
                 event.currentTarget?.setPointerCapture?.(event.pointerId);
+                // eslint-disable-next-line no-empty
             }
             catch { }
         };

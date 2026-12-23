@@ -168,7 +168,7 @@ function dataURL(blob) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
+        reader.onerror = () => reject(reader.error ?? new Error("Could not read the blob"));
         reader.readAsDataURL(blob);
     });
 }

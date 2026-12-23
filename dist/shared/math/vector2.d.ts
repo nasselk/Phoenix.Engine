@@ -1,4 +1,4 @@
-import { DeepImmutable } from "../index.js";
+import type { DeepImmutable } from "../utils/types.js";
 type Vector2Structure = {
     x: number;
     y: number;

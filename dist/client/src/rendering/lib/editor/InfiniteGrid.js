@@ -1,5 +1,5 @@
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial } from "three";
-import { FADE, FOLLOW_VERTEX, fadeUniforms } from "./shaders";
+import { FADE, fadeUniforms, FOLLOW_VERTEX } from "./shaders";
 /**
  * A floor grid on the XZ plane that never runs out: the plane follows the camera in the vertex
  * shader, and the lines are computed from world position so they stay put while it moves.

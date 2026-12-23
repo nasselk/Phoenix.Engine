@@ -34,7 +34,7 @@ export function normalizeText(text) {
 }
 export function validateText(text, length = Infinity) {
     let min = 0;
-    let max = 0;
+    let max;
     if (Array.isArray(length)) {
         min = length[0];
         max = length[1];

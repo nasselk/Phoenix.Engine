@@ -249,7 +249,7 @@ export class NetworkSystem extends EventEmitter {
         this.IPList.clear();
         this.http.resetRates();
         this.socketIDs.clear();
-        this.server?.stop(true);
+        void this.server?.stop(true);
         log("Networking Server", "Stopped the WebSocket server.");
         this.emit("destroy");
         this.removeAllListeners();

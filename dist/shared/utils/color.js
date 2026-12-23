@@ -43,9 +43,9 @@ export function rgbaToHex(rgba) {
     const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
     if (!match)
         return "";
-    const r = parseInt(match[1]).toString(16).padStart(2, "0");
-    const g = parseInt(match[2]).toString(16).padStart(2, "0");
-    const b = parseInt(match[3]).toString(16).padStart(2, "0");
+    const r = parseInt(match[1], 10).toString(16).padStart(2, "0");
+    const g = parseInt(match[2], 10).toString(16).padStart(2, "0");
+    const b = parseInt(match[3], 10).toString(16).padStart(2, "0");
     return `#${r}${g}${b}`;
 }
 export function isRGBA(rgba) {
@@ -61,9 +61,9 @@ export function extractRGBA(color) {
     const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
     if (!match)
         return null;
-    const r = parseInt(match[1]);
-    const g = parseInt(match[2]);
-    const b = parseInt(match[3]);
+    const r = parseInt(match[1], 10);
+    const g = parseInt(match[2], 10);
+    const b = parseInt(match[3], 10);
     const a = match[4] ? parseFloat(match[4]) : 1;
     if (r > 255 || g > 255 || b > 255 || a > 1 || r < 0 || g < 0 || b < 0 || a < 0) {
         return null;

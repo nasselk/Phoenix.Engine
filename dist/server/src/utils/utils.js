@@ -17,7 +17,7 @@ export function setExitListeners(source, onStop) {
         exit(1, stop);
     });
     process.on("unhandledRejection", (err) => {
-        error(source, `${err}`);
+        error(source, String(err));
         exit(1, stop);
     });
     process.on("beforeExit", (code) => {

@@ -30,9 +30,9 @@ export declare abstract class PositionEntity<C> extends Entity<C> {
     teleport(x: number, y: number, z: number): void;
     update(deltaTime: number): void;
     /** Bring the shown `position` to what the server said, `targetPosition`. By default it jumps there; override it to interpolate. */
-    protected updatePosition(deltaTime: number): void;
+    protected updatePosition(_deltaTime: number): void;
     /** Bring the shown `rotation` to what the server said, `targetRotation`. By default it jumps there; override it to interpolate. */
-    protected updateRotation(deltaTime: number): void;
+    protected updateRotation(_deltaTime: number): void;
     /** Put `group` where the entity is. Every update ends with it; one that replaces this update's must call it too. */
     protected syncGroup(): void;
     deserialize(reader: BufferReader): void;

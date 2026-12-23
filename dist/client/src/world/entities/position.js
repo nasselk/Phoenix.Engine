@@ -36,11 +36,11 @@ export class PositionEntity extends Entity {
         this.syncGroup();
     }
     /** Bring the shown `position` to what the server said, `targetPosition`. By default it jumps there; override it to interpolate. */
-    updatePosition(deltaTime) {
+    updatePosition(_deltaTime) {
         this.position.set(this.targetPosition);
     }
     /** Bring the shown `rotation` to what the server said, `targetRotation`. By default it jumps there; override it to interpolate. */
-    updateRotation(deltaTime) {
+    updateRotation(_deltaTime) {
         this.rotation.set(this.targetRotation);
     }
     /** Put `group` where the entity is. Every update ends with it; one that replaces this update's must call it too. */

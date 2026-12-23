@@ -65,7 +65,7 @@ export class RenderSystem extends EventEmitter {
         this.internals.toneMapping = settings.toneMapping ?? NoToneMapping;
         this.internals.toneMappingExposure = settings.exposure ?? 1;
         if (settings.fullscreen) {
-            this.setFullscreen(settings.fullscreen);
+            void this.setFullscreen(settings.fullscreen);
         }
         this.initialized = RenderSystemState.INITIALIZED;
         this.resize();
@@ -159,17 +159,6 @@ export class RenderSystem extends EventEmitter {
         const { WebGPURenderer } = await import("three/webgpu");
         const { antialias, alpha, depth, stencil, logarithmicDepthBuffer } = three;
         const renderer = new WebGPURenderer({ canvas: this.canvas, powerPreference: "high-performance", antialias, alpha, depth, stencil, logarithmicDepthBuffer });
-        const { library } = renderer;
-        const lightNodeClass = library.getLightNodeClass.bind(library);
-        library.getLightNodeClass = (light) => {
-            for (let type = light; type !== null && type !== Function.prototype; type = Object.getPrototypeOf(type)) {
-                const found = lightNodeClass(type);
-                if (found !== null) {
-                    return found;
-                }
-            }
-            return null;
-        };
         await renderer.init();
         return renderer;
     }
@@ -211,7 +200,7 @@ export class RenderSystem extends EventEmitter {
         if (view) {
             this.canvas.remove();
         }
-        this.internals.dispose();
+        void this.internals.dispose();
         if (this.internals instanceof WebGLRenderer) {
             this.internals.forceContextLoss();
         }

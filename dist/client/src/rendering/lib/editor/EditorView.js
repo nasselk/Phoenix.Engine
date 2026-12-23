@@ -21,7 +21,8 @@ const FRUSTUM_LENGTH = 6;
  * rectangle one unit ahead, then the rectangle, clockwise from the top left. 8 segments, 16 points.
  * Stretched to the game camera's field of view and FRUSTUM_LENGTH through its matrix.
  */
-// biome-ignore format: one segment per line
+// One segment per line.
+// prettier-ignore
 const FRUSTUM_POINTS = new Float32Array([
     0, 0, 0, -1, 1, -1,
     0, 0, 0, 1, 1, -1,
