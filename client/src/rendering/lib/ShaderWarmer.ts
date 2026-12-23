@@ -11,6 +11,9 @@ export type WarmUpOptions = {
 	readonly later?: Promise<unknown>;
 };
 
+/** How long shaders may hold the page in a row before a frame goes by, in milliseconds. */
+const SLICE = 8;
+
 /** Compiles shaders ahead of the frames that draw them, without freezing the page. WebGL only. */
 export class ShaderWarmer {
 	/** The programs already read once. */
@@ -23,12 +26,13 @@ export class ShaderWarmer {
 	) {}
 
 	/**
-	 * Compiles everything shown under `root` and reads each new program once, a frame apart: a driver finishes a program
-	 * only when it is first read, which would otherwise freeze the first frame drawing them all. Where it cannot link in
-	 * the background (no `KHR_parallel_shader_compile`: Firefox, most phones), everything asked at once would finish in one
-	 * long freeze at that read, so each object is compiled on its own instead. Resolves once what is shown is ready;
-	 * what is hidden is compiled afterwards, an object a frame, from `later` on, skipping what left the scene meanwhile.
-	 * The scene is compiled as if visible, so a scene held back while it loads is warmed too.
+	 * Compiles everything shown under `root` and reads each new program once, a frame going by every `SLICE`: a driver
+	 * finishes a program only when it is first read, which would otherwise freeze the first frame drawing them all. Where
+	 * it cannot link in the background (no `KHR_parallel_shader_compile`: Firefox, most phones), everything asked at once
+	 * would finish in one long freeze at that read, so each object is compiled and read before the next is asked for,
+	 * sliced the same way. Resolves once what is shown is ready; what is hidden is compiled afterwards, an object a
+	 * frame, from `later` on, skipping what left the scene meanwhile. The scene is compiled as if visible, so a scene
+	 * held back while it loads is warmed too.
 	 */
 	public async warmUp({ root = this.scene, target = null, later }: WarmUpOptions = {}): Promise<void> {
 		const shown: Object3D[] = [];
@@ -44,15 +48,12 @@ export class ShaderWarmer {
 
 		if (this.three.extensions.has("KHR_parallel_shader_compile")) {
 			await Promise.all(shown.map((object) => this.prepare(target, () => this.three.compileAsync(object, this.camera(), this.scene))));
-			await this.warm(true);
+			await this.inSlices(this.three.info.programs ?? [], (program) => this.read(program));
 		} else {
-			for (const object of shown) {
+			await this.inSlices(shown, (object) => {
 				this.prepare(target, () => this.three.compile(object, this.camera(), this.scene));
-
-				if (await this.warm(false)) {
-					await nextFrame();
-				}
-			}
+				this.readAll();
+			});
 		}
 
 		void this.compileLater(hidden, target, later);
@@ -68,7 +69,7 @@ export class ShaderWarmer {
 
 			await this.prepare(target, () => this.three.compileAsync(object, this.camera(), this.scene));
 
-			if (await this.warm(false)) {
+			if (this.readAll()) {
 				await nextFrame();
 			}
 		}
@@ -110,23 +111,35 @@ export class ShaderWarmer {
 		}
 	}
 
-	/** Reads each program not read yet once, a frame apart when `apart`; whether any was. */
-	private async warm(apart: boolean): Promise<boolean> {
-		let read = false;
+	/** Runs `work` on each item, letting a frame go by whenever it has held the page for `SLICE`. */
+	private async inSlices<T>(items: readonly T[], work: (item: T) => unknown): Promise<void> {
+		let start = performance.now();
 
-		for (const program of this.three.info.programs ?? []) {
-			if (!this.warmed.has(program)) {
-				this.warmed.add(program);
-				program.getUniforms();
-				program.getAttributes();
-				read = true;
+		for (const item of items) {
+			work(item);
 
-				if (apart) {
-					await nextFrame();
-				}
+			if (performance.now() - start >= SLICE) {
+				await nextFrame();
+				start = performance.now();
 			}
 		}
+	}
 
-		return read;
+	/** Reads each program not read yet; whether any was. */
+	private readAll(): boolean {
+		return (this.three.info.programs ?? []).filter((program) => this.read(program)).length > 0;
+	}
+
+	/** Reads a program unless it was already; whether it was read now. */
+	private read(program: WebGLProgram): boolean {
+		if (this.warmed.has(program)) {
+			return false;
+		}
+
+		this.warmed.add(program);
+		program.getUniforms();
+		program.getAttributes();
+
+		return true;
 	}
 }

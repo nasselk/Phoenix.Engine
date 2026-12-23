@@ -82,8 +82,8 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  ├─ warmUp(WarmUpOptions? { root?, target?, later? }) → Promise   compiles shaders before a frame draws them, never
 │  │                                         freezing the page: what is shown under root (the scene) first, as drawn into
 │  │                                         target; resolves then; what is hidden after, an object a frame, from `later`.
-│  │                                         Programs read once each, a frame apart; one object at a time where the driver
-│  │                                         cannot link in the background (Firefox, most phones). WebGL only
+│  │                                         Programs read once each, a frame going by every 8 ms; one object at a time where the
+│  │                                         driver cannot link in the background (Firefox, most phones). WebGL only
 │  ├─ resize(w?, h?), render(dt, now?), setFullscreen(b?), isFullscreen
 │  ├─ visible, width, height, ready, initialized: RenderSystemState
 │  ├─ createRenderingView(w?, h?), destroy(view?)   destroy(true) also removes the canvas
