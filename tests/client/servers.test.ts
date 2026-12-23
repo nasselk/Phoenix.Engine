@@ -82,6 +82,13 @@ describe("rankServersByLatency", () => {
 		expect(await rankServersByLatency([east, west], "US")).toEqual([east, west]);
 	});
 
+	test("keeps the ranking and cancels the pings when none answers in time", async () => {
+		const fetch = spyOn(globalThis, "fetch").mockImplementation(((_: URL | RequestInfo, init?: RequestInit) => new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))))) as typeof globalThis.fetch);
+
+		expect(await rankServersByLatency([east, west], "US", 20)).toEqual([east, west]);
+		expect(fetch.mock.calls.every(([, init]) => init?.signal?.aborted)).toBe(true);
+	});
+
 	test("pings nothing when the country is unknown or the nearest country has one server", async () => {
 		const fetch = serve();
 

@@ -88,10 +88,10 @@ export async function rankServersByLatency(servers: readonly Server[], country?:
 	}
 
 	const cancel = new AbortController();
-	const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeout)]);
+	const deadline = setTimeout(() => cancel.abort(), timeout);
 
 	const pings = ranked.slice(0, local).map(async (server) => {
-		const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal });
+		const response = await fetch(`${server.url.replace(/\/+$/, "")}/ping`, { cache: "no-store", signal: cancel.signal });
 
 		if (!response.ok) {
 			throw new Error(`${server.name} answered ${response.status}`);
@@ -107,6 +107,7 @@ export async function rankServersByLatency(servers: readonly Server[], country?:
 	} catch {
 		return ranked;
 	} finally {
+		clearTimeout(deadline);
 		cancel.abort();
 	}
 }
