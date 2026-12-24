@@ -15,9 +15,9 @@ export type NativeOptions = {
      */
     readonly focus?: boolean;
     /**
-     * Drop the arrow keys, Space, Page Up, Page Down, Home and End scrolling the page, outside a text field. A game
-     * framed by another page (a portal's iframe) has nothing of its own to scroll, so without it they scroll the page
-     * around it. The keys still reach the game.
+     * Drop the arrow keys, Space, Page Up, Page Down, Home and End scrolling the page, outside a text field, and the
+     * wheel, outside a list with room to scroll. A game framed by another page (a portal's iframe) has nothing of its
+     * own to scroll, so without it they scroll the page around it. The keys and the wheel still reach the game.
      */
     readonly scroll?: boolean;
 };

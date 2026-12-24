@@ -6,6 +6,22 @@ const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", 
 /** What a click presses without needing focus afterwards. */
 const PRESSABLE = "button, [role='button'], a";
 const VIEWPORT = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+/** Whether the wheel, turned over `from`, scrolls it or something it is in: one with room left that way. */
+function scrolls(from, { deltaX, deltaY }) {
+    const sideways = Math.abs(deltaX) > Math.abs(deltaY);
+    const delta = sideways ? deltaX : deltaY;
+    for (let element = from instanceof Element ? from : null; element !== null; element = element.parentElement) {
+        const start = sideways ? element.scrollLeft : element.scrollTop;
+        const room = delta < 0 ? start : (sideways ? element.scrollWidth - element.clientWidth : element.scrollHeight - element.clientHeight) - start;
+        if (room >= 1) {
+            const { overflowX, overflowY } = getComputedStyle(element);
+            if (/auto|scroll/.test(sideways ? overflowX : overflowY)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 /**
  * What native.css cannot do on its own. Call it once the page exists, and keep what it hands back to
  * put every one of these behaviours back:
@@ -69,6 +85,11 @@ export function native(options = {}) {
     if (options.scroll !== false) {
         on("keydown", (event) => {
             if (SCROLL_KEYS.has(event.key) && !isTextField(event.target)) {
+                event.preventDefault();
+            }
+        });
+        on("wheel", (event) => {
+            if (event.cancelable && !event.ctrlKey && !scrolls(event.target, event)) {
                 event.preventDefault();
             }
         });

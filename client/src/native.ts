@@ -11,6 +11,27 @@ const PRESSABLE = "button, [role='button'], a";
 
 const VIEWPORT = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
 
+/** Whether the wheel, turned over `from`, scrolls it or something it is in: one with room left that way. */
+function scrolls(from: EventTarget | null, { deltaX, deltaY }: WheelEvent): boolean {
+	const sideways = Math.abs(deltaX) > Math.abs(deltaY);
+	const delta = sideways ? deltaX : deltaY;
+
+	for (let element = from instanceof Element ? from : null; element !== null; element = element.parentElement) {
+		const start = sideways ? element.scrollLeft : element.scrollTop;
+		const room = delta < 0 ? start : (sideways ? element.scrollWidth - element.clientWidth : element.scrollHeight - element.clientHeight) - start;
+
+		if (room >= 1) {
+			const { overflowX, overflowY } = getComputedStyle(element);
+
+			if (/auto|scroll/.test(sideways ? overflowX : overflowY)) {
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
 export type NativeOptions = {
 	/** Where to listen. The document by default, so nothing in the page is missed. */
 	readonly target?: Document | HTMLElement;
@@ -28,9 +49,9 @@ export type NativeOptions = {
 	 */
 	readonly focus?: boolean;
 	/**
-	 * Drop the arrow keys, Space, Page Up, Page Down, Home and End scrolling the page, outside a text field. A game
-	 * framed by another page (a portal's iframe) has nothing of its own to scroll, so without it they scroll the page
-	 * around it. The keys still reach the game.
+	 * Drop the arrow keys, Space, Page Up, Page Down, Home and End scrolling the page, outside a text field, and the
+	 * wheel, outside a list with room to scroll. A game framed by another page (a portal's iframe) has nothing of its
+	 * own to scroll, so without it they scroll the page around it. The keys and the wheel still reach the game.
 	 */
 	readonly scroll?: boolean;
 };
@@ -109,6 +130,12 @@ export function native(options: NativeOptions = {}): () => void {
 	if (options.scroll !== false) {
 		on("keydown", (event: KeyboardEvent) => {
 			if (SCROLL_KEYS.has(event.key) && !isTextField(event.target)) {
+				event.preventDefault();
+			}
+		});
+
+		on("wheel", (event: WheelEvent) => {
+			if (event.cancelable && !event.ctrlKey && !scrolls(event.target, event)) {
 				event.preventDefault();
 			}
 		});

@@ -47,7 +47,8 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │                      shadows?: ShadowMapType (unset: nothing casts), toneMapping?, exposure? = 1, three?: WebGLRendererParameters }),
 │           audio? { globalVolume, muteInitial },
 │           native? (boolean | { target, contextMenu, zoom, drag, viewport, focus, scroll }, on by default; focus: no Tab, and clicked buttons take no focus;
-│                                            scroll: arrows, Space, Page Up/Down, Home and End scroll nothing outside a text field, so a game in an iframe never scrolls its host)
+│                                            scroll: arrows, Space, Page Up/Down, Home and End scroll nothing outside a text field, nor the wheel outside a list
+│                                            with room to scroll, so a game in an iframe never scrolls its host)
 ├─ init(...promises)            builds renderer, audio, inputs, starts the loop; awaits the extra promises too
 ├─ destroy()
 ├─ isMobile                      whether this looks like a phone or tablet (the camera takes a mouse and fingers either way)

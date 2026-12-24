@@ -80,6 +80,55 @@ describe("native", () => {
 		expect(key(" ")).toBe(false);
 	});
 
+	test("the wheel scrolls a list with room left that way, and never the page around the game", () => {
+		/** A box as tall as it shows, 100, or a list of 300 scrolled to `scrollTop`, inside `parentElement`. */
+		class Element {
+			public readonly clientHeight = 100;
+			public readonly clientWidth = 100;
+			public readonly scrollWidth = 100;
+			public readonly scrollLeft = 0;
+
+			public constructor(
+				public readonly overflowY: string,
+				public readonly scrollHeight = 100,
+				public readonly scrollTop = 0,
+				public readonly parentElement: Element | null = null,
+			) {}
+		}
+
+		const globals = globalThis as { Element?: unknown; getComputedStyle?: unknown };
+		const original = { Element: globals.Element, getComputedStyle: globals.getComputedStyle };
+		const wheel = (over: Element, deltaY: number, options: { scroll?: boolean; ctrlKey?: boolean; zoom?: boolean } = {}): boolean => {
+			const page = new EventTarget();
+			const event = Object.assign(new Event("wheel", { cancelable: true }), { deltaX: 0, deltaY, ctrlKey: options.ctrlKey ?? false });
+
+			Object.defineProperty(event, "target", { value: over });
+			stop?.();
+			stop = native({ target: page as unknown as Document, viewport: false, scroll: options.scroll, zoom: options.zoom });
+			page.dispatchEvent(event);
+
+			return event.defaultPrevented;
+		};
+
+		globals.Element = Element;
+		globals.getComputedStyle = ({ overflowY }: Element) => ({ overflowX: "visible", overflowY });
+
+		try {
+			expect(wheel(new Element("visible"), 100)).toBe(true);
+			expect(wheel(new Element("hidden", 300), 100)).toBe(true);
+			expect(wheel(new Element("auto", 300), 100)).toBe(false);
+			expect(wheel(new Element("visible", 100, 0, new Element("scroll", 300)), 100)).toBe(false);
+			expect(wheel(new Element("auto", 300), -100)).toBe(true);
+			expect(wheel(new Element("auto", 300, 200), 100)).toBe(true);
+			expect(wheel(new Element("auto", 300, 200), -100)).toBe(false);
+			expect(wheel(new Element("visible"), 100, { scroll: false })).toBe(false);
+			expect(wheel(new Element("visible"), 100, { ctrlKey: true, zoom: false })).toBe(false);
+		} finally {
+			globals.Element = original.Element;
+			globals.getComputedStyle = original.getComputedStyle;
+		}
+	});
+
 	test("with focus off, Tab moves focus as on any page", () => {
 		const key = createPage(false);
 
