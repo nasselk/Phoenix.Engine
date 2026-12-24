@@ -39,12 +39,21 @@ export class InputSystem<const Action extends string = never> {
 	private readonly handlers = {
 		keydown: (event: KeyboardEvent) => this.keyDown(event),
 		keyup: (event: KeyboardEvent) => this.release(event.code, event),
-		mousedown: (event: MouseEvent) => this.press(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keydown")),
+		pointerdown: (event: PointerEvent) => {
+			this.touching = event.pointerType === "touch";
+		},
+		mousedown: (event: MouseEvent) => {
+			if (!this.touching) {
+				this.press(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keydown"));
+			}
+		},
 		mouseup: (event: MouseEvent) => this.release(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keyup")),
 		blur: () => this.releaseAll(),
 	};
 	/** Where a mouse button has to go down to count: the game's view, so a click on the interface is not an action. */
 	private element?: HTMLElement | Window;
+	/** Whether the last pointer down was a finger: browsers follow a tap with a mouse press of their own, which is no mouse button. */
+	private touching = false;
 	private initialized = false;
 	/** What each physical key prints on the player's layout, where the browser says. */
 	private layout?: ReadonlyMap<string, string>;
@@ -61,7 +70,7 @@ export class InputSystem<const Action extends string = never> {
 
 	/**
 	 * Starts listening. Mouse buttons are bound only where they go down on `element` (the engine passes
-	 * its view), and are let go of anywhere, so a button released over the interface still stops.
+	 * its view), and are let go of anywhere, so a button released over the interface still stops. A finger is never one.
 	 */
 	public init(element: HTMLElement | Window = window): void {
 		if (this.initialized) {
@@ -72,6 +81,7 @@ export class InputSystem<const Action extends string = never> {
 
 		window.addEventListener("keydown", this.handlers.keydown);
 		window.addEventListener("keyup", this.handlers.keyup);
+		window.addEventListener("pointerdown", this.handlers.pointerdown, true);
 		element.addEventListener("mousedown", this.handlers.mousedown as EventListener);
 		window.addEventListener("mouseup", this.handlers.mouseup);
 		window.addEventListener("blur", this.handlers.blur);
@@ -324,6 +334,7 @@ export class InputSystem<const Action extends string = never> {
 
 		window.removeEventListener("keydown", this.handlers.keydown);
 		window.removeEventListener("keyup", this.handlers.keyup);
+		window.removeEventListener("pointerdown", this.handlers.pointerdown, true);
 		this.element?.removeEventListener("mousedown", this.handlers.mousedown as EventListener);
 		window.removeEventListener("mouseup", this.handlers.mouseup);
 		window.removeEventListener("blur", this.handlers.blur);

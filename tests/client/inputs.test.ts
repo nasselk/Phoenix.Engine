@@ -198,6 +198,22 @@ describe("InputSystem", () => {
 			restore();
 		});
 
+		test("a finger's tap is not one, a mouse click after it is", () => {
+			const { inputs, page, view, restore } = listening();
+			const pointer = (pointerType: string) => Object.assign(new Event("pointerdown"), { pointerType });
+
+			page.dispatchEvent(pointer("touch"));
+			view.dispatchEvent(mouse("mousedown"));
+			expect(inputs.isActionRunning("fire")).toBe(false);
+
+			page.dispatchEvent(mouse("mouseup"));
+			page.dispatchEvent(pointer("mouse"));
+			view.dispatchEvent(mouse("mousedown"));
+			expect(inputs.isActionRunning("fire")).toBe(true);
+
+			restore();
+		});
+
 		test("held together, each goes down and up on its own, in any order", () => {
 			const { inputs, page, view, restore } = listening();
 

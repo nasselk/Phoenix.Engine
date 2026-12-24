@@ -28,10 +28,19 @@ export class InputSystem {
         this.handlers = {
             keydown: (event) => this.keyDown(event),
             keyup: (event) => this.release(event.code, event),
-            mousedown: (event) => this.press(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keydown")),
+            pointerdown: (event) => {
+                this.touching = event.pointerType === "touch";
+            },
+            mousedown: (event) => {
+                if (!this.touching) {
+                    this.press(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keydown"));
+                }
+            },
             mouseup: (event) => this.release(`Pointer${event.button}`, this.syntheticEvent(`Pointer${event.button}`, "keyup")),
             blur: () => this.releaseAll(),
         };
+        /** Whether the last pointer down was a finger: browsers follow a tap with a mouse press of their own, which is no mouse button. */
+        this.touching = false;
         this.initialized = false;
         const binds = options?.binds ?? {};
         for (const action of Object.keys(binds)) {
@@ -41,7 +50,7 @@ export class InputSystem {
     }
     /**
      * Starts listening. Mouse buttons are bound only where they go down on `element` (the engine passes
-     * its view), and are let go of anywhere, so a button released over the interface still stops.
+     * its view), and are let go of anywhere, so a button released over the interface still stops. A finger is never one.
      */
     init(element = window) {
         if (this.initialized) {
@@ -50,6 +59,7 @@ export class InputSystem {
         this.element = element;
         window.addEventListener("keydown", this.handlers.keydown);
         window.addEventListener("keyup", this.handlers.keyup);
+        window.addEventListener("pointerdown", this.handlers.pointerdown, true);
         element.addEventListener("mousedown", this.handlers.mousedown);
         window.addEventListener("mouseup", this.handlers.mouseup);
         window.addEventListener("blur", this.handlers.blur);
@@ -248,6 +258,7 @@ export class InputSystem {
         }
         window.removeEventListener("keydown", this.handlers.keydown);
         window.removeEventListener("keyup", this.handlers.keyup);
+        window.removeEventListener("pointerdown", this.handlers.pointerdown, true);
         this.element?.removeEventListener("mousedown", this.handlers.mousedown);
         window.removeEventListener("mouseup", this.handlers.mouseup);
         window.removeEventListener("blur", this.handlers.blur);

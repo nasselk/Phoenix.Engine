@@ -31,6 +31,8 @@ export declare class InputSystem<const Action extends string = never> {
     private readonly handlers;
     /** Where a mouse button has to go down to count: the game's view, so a click on the interface is not an action. */
     private element?;
+    /** Whether the last pointer down was a finger: browsers follow a tap with a mouse press of their own, which is no mouse button. */
+    private touching;
     private initialized;
     /** What each physical key prints on the player's layout, where the browser says. */
     private layout?;
@@ -38,7 +40,7 @@ export declare class InputSystem<const Action extends string = never> {
     constructor(options?: InputSystemOptions<Action>);
     /**
      * Starts listening. Mouse buttons are bound only where they go down on `element` (the engine passes
-     * its view), and are let go of anywhere, so a button released over the interface still stops.
+     * its view), and are let go of anywhere, so a button released over the interface still stops. A finger is never one.
      */
     init(element?: HTMLElement | Window): void;
     /** Settles once the browser has said what each key prints on the player's own layout, or that it cannot: `keyLabel` follows it from then on. */

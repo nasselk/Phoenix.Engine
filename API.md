@@ -139,7 +139,7 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  │                                         code without Key/Digit
 │  ├─ layoutReady: Promise<void>             settles once the player's keyboard layout is known (at once where it cannot be)
 │  ├─ isPrintableKey(event), init(element?), destroy()
-│  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse)…
+│  └─ codes are physical: "KeyW", "Space", "ArrowUp", "Pointer0" (left mouse, never a finger)…
 │
 ├─ network: NetworkSystem<In, Out, …>
 │  ├─ connect(url | urls[], attempts = 1)    tries each server that many times (a whole number ≥ 1, else RangeError),
