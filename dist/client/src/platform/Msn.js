@@ -26,6 +26,9 @@ export class MsnPlatform extends Platform {
         void this.readUser(this.sdk.getSignedInUserAsync());
         return true;
     }
+    get offersLogin() {
+        return this.loaded;
+    }
     /** The game's own page, without MSN's start-up parameter: MSN has no links into a room. */
     inviteLink(code) {
         const url = new URL(super.inviteLink(code));

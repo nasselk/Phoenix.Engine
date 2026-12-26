@@ -31,6 +31,10 @@ export class Platform extends EventEmitter {
             this.settle = resolve;
         });
     }
+    /** Whether the platform has a login of its own to offer here, once `ready` has settled. */
+    get offersLogin() {
+        return false;
+    }
     /** Starts the platform, once, and settles `ready`. Subscribe first: it says what it knows as it starts. */
     async init() {
         if (!this.started) {

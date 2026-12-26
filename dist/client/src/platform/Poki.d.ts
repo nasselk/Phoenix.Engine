@@ -12,6 +12,7 @@ export declare class PokiPlatform extends Platform {
     private told;
     private wanted;
     private get sdk();
+    get offersLogin(): boolean;
     /** A rejected `init` (an ad blocker, among others) leaves Poki not started: the game goes on without it. */
     protected start(): Promise<boolean>;
     /** Poki's link, which opens the game on poki.com in that room; the page's link until Poki has given one. */

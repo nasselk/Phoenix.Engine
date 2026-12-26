@@ -26,6 +26,10 @@ export class CrazyGamesPlatform extends Platform {
     get sdk() {
         return window.CrazyGames?.SDK;
     }
+    /** Not on every site CrazyGames runs the game on. */
+    get offersLogin() {
+        return this.loaded && this.sdk.user.isUserAccountAvailable === true;
+    }
     async start() {
         if (!(await loadScript(SDK_URL))) {
             warn("Platform", "CrazyGames SDK failed to load");
@@ -172,7 +176,7 @@ export class CrazyGamesPlatform extends Platform {
         catch (error) {
             warn("Platform", "CrazyGames gave no user token", error);
         }
-        this.useUser({ name: user.username || undefined, token });
+        this.useUser({ name: user.username || undefined, token, avatar: user.profilePictureUrl || undefined });
     }
 }
 //# sourceMappingURL=CrazyGames.js.map

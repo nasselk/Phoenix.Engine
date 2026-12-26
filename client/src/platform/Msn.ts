@@ -35,6 +35,10 @@ export class MsnPlatform extends Platform {
 		return true;
 	}
 
+	public override get offersLogin(): boolean {
+		return this.loaded;
+	}
+
 	/** The game's own page, without MSN's start-up parameter: MSN has no links into a room. */
 	public override inviteLink(code: string): string {
 		const url = new URL(super.inviteLink(code));

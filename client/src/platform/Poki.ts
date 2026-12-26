@@ -40,6 +40,10 @@ export class PokiPlatform extends Platform {
 		return (window as any).PokiSDK;
 	}
 
+	public override get offersLogin(): boolean {
+		return this.loaded;
+	}
+
 	/** A rejected `init` (an ad blocker, among others) leaves Poki not started: the game goes on without it. */
 	protected override async start(): Promise<boolean> {
 		if (!(await loadScript(SDK_URL))) {
@@ -170,6 +174,6 @@ export class PokiPlatform extends Platform {
 			warn("Platform", "Poki gave no user token", error);
 		}
 
-		this.useUser({ name: user.username || undefined, token });
+		this.useUser({ name: user.username || undefined, token, avatar: user.avatarUrl || undefined });
 	}
 }

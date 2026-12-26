@@ -29,6 +29,11 @@ export class CrazyGamesPlatform extends Platform {
 		return (window as any).CrazyGames?.SDK;
 	}
 
+	/** Not on every site CrazyGames runs the game on. */
+	public override get offersLogin(): boolean {
+		return this.loaded && this.sdk.user.isUserAccountAvailable === true;
+	}
+
 	protected override async start(): Promise<boolean> {
 		if (!(await loadScript(SDK_URL))) {
 			warn("Platform", "CrazyGames SDK failed to load");
@@ -205,6 +210,6 @@ export class CrazyGamesPlatform extends Platform {
 			warn("Platform", "CrazyGames gave no user token", error);
 		}
 
-		this.useUser({ name: user.username || undefined, token });
+		this.useUser({ name: user.username || undefined, token, avatar: user.profilePictureUrl || undefined });
 	}
 }

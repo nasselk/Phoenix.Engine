@@ -36,6 +36,9 @@ export class PokiPlatform extends Platform {
     get sdk() {
         return window.PokiSDK;
     }
+    get offersLogin() {
+        return this.loaded;
+    }
     /** A rejected `init` (an ad blocker, among others) leaves Poki not started: the game goes on without it. */
     async start() {
         if (!(await loadScript(SDK_URL))) {
@@ -141,7 +144,7 @@ export class PokiPlatform extends Platform {
         catch (error) {
             warn("Platform", "Poki gave no user token", error);
         }
-        this.useUser({ name: user.username || undefined, token });
+        this.useUser({ name: user.username || undefined, token, avatar: user.avatarUrl || undefined });
     }
 }
 //# sourceMappingURL=Poki.js.map

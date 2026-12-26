@@ -14,6 +14,8 @@ export interface PlatformUser {
 	readonly name?: string;
 	/** Proof of who they are, for the game's server to check with the platform. */
 	readonly token?: string;
+	/** The address of their picture there. */
+	readonly avatar?: string;
 }
 
 /** What the platform decides for the player, as it last said. A field it leaves out is the game's to decide. */
@@ -90,6 +92,11 @@ export class Platform extends EventEmitter<PlatformEvents> {
 		this.ready = new Promise<boolean>((resolve) => {
 			this.settle = resolve;
 		});
+	}
+
+	/** Whether the platform has a login of its own to offer here, once `ready` has settled. */
+	public get offersLogin(): boolean {
+		return false;
 	}
 
 	/** Starts the platform, once, and settles `ready`. Subscribe first: it says what it knows as it starts. */

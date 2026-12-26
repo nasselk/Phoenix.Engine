@@ -7,6 +7,8 @@ export declare class CrazyGamesPlatform extends Platform {
     private readonly onSettings;
     private readonly onJoinRoom;
     private get sdk();
+    /** Not on every site CrazyGames runs the game on. */
+    get offersLogin(): boolean;
     protected start(): Promise<boolean>;
     /** CrazyGames' own link, which opens the game on their site; the page's link while their SDK is unavailable. */
     inviteLink(code: string): string;

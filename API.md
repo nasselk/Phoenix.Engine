@@ -272,12 +272,13 @@ Platform extends EventEmitter<PlatformEvents>   the site the game runs on, its S
 ├─ ready: Promise<boolean>, loaded           whether it started; `ready` never rejects
 ├─ name: PlatformName (PortalName | "nitro"), controls: Set<PlatformControl>   what it decides instead of the player:
 │                                            "fullscreen" | "mute" | "chat" | "profanityFilter"; hide those settings and follow it
-├─ locale, instantJoin, settings: PlatformSettings { muted?, chat? }, user?: PlatformUser { name?, token? }, adblock
+├─ locale, instantJoin, settings: PlatformSettings { muted?, chat? }, user?: PlatformUser { name?, token?, avatar? }, adblock
 ├─ takeInvite() → code?                      the room this page was opened to join, given once
 ├─ setRoom(code?, joinable = true) → link?   puts the room in the address bar and tells the platform; none: left it
 ├─ inviteLink(code)                          the platform's link into that room, else the page's
 ├─ loadingStart(), loadingEnd(), gameplayStart(), gameplayStop()   repeats ignored: each change reaches the platform once, in order
 ├─ happytime(), login()                      login opens the platform's own window; the result is a "login" event
+├─ offersLogin                                whether it has a login to offer here, once `ready` has settled
 ├─ setGameContext(context), clearGameContext()   what the player is doing, for platforms that attach it to reports (CrazyGames)
 ├─ requestAd(kind: AdKind "midgame" | "rewarded") → shown   gameplay stops around it, resumes after; gameplay asked
 │                                            meanwhile reaches the platform once it is over; one at a time

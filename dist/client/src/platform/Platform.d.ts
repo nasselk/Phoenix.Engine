@@ -9,6 +9,8 @@ export interface PlatformUser {
     readonly name?: string;
     /** Proof of who they are, for the game's server to check with the platform. */
     readonly token?: string;
+    /** The address of their picture there. */
+    readonly avatar?: string;
 }
 /** What the platform decides for the player, as it last said. A field it leaves out is the game's to decide. */
 export interface PlatformSettings {
@@ -66,6 +68,8 @@ export declare class Platform extends EventEmitter<PlatformEvents> {
     /** Whether the platform has said who is signed in yet. */
     private looked;
     constructor(options?: PlatformOptions);
+    /** Whether the platform has a login of its own to offer here, once `ready` has settled. */
+    get offersLogin(): boolean;
     /** Starts the platform, once, and settles `ready`. Subscribe first: it says what it knows as it starts. */
     init(): Promise<boolean>;
     /** The room this page was opened to join, given once: later calls return undefined. */

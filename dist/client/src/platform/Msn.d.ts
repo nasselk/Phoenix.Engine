@@ -6,6 +6,7 @@ export declare class MsnPlatform extends Platform {
     readonly name = "msn";
     private get sdk();
     protected start(): Promise<boolean>;
+    get offersLogin(): boolean;
     /** The game's own page, without MSN's start-up parameter: MSN has no links into a room. */
     inviteLink(code: string): string;
     protected loading(started: boolean): void;

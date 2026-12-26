@@ -287,7 +287,7 @@ function crazyGames({ user = null as any, settings = {} as Record<string, unknow
 			getUser: async () => user,
 			getUserToken: async (options?: { signingKeyType?: string }) => (options?.signingKeyType === "IN_GAME_AUTH" ? "token-1" : "wrong-key"),
 			showAuthPrompt: async () => {
-				user = { username: "Ada" };
+				user = { username: "Ada", profilePictureUrl: "https://images.crazygames.com/ada.png" };
 				for (const listener of listeners.auth) listener(user);
 
 				return user;
@@ -343,7 +343,7 @@ describe("CrazyGamesPlatform", () => {
 		expect(fake.calls).toEqual(['setGameContext {"mode":"duel"}', "clearGameContext"]);
 	});
 
-	test("a login through its window is one login event, with the player's name and token", async () => {
+	test("a login through its window is one login event, with the player's name, token and picture", async () => {
 		const fake = crazyGames();
 		const window = page("https://crazygames.com/game/x", { onScript: () => ((window as any).CrazyGames = { SDK: fake.sdk }) });
 		const platform = new CrazyGamesPlatform();
@@ -355,7 +355,12 @@ describe("CrazyGamesPlatform", () => {
 		await platform.login();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
-		expect(logins).toEqual([{ name: "Ada", token: "token-1" }]);
+		expect(logins).toEqual([{ name: "Ada", token: "token-1", avatar: "https://images.crazygames.com/ada.png" }]);
+		expect(platform.offersLogin).toBe(true);
+
+		fake.sdk.user.isUserAccountAvailable = false;
+
+		expect(platform.offersLogin).toBe(false);
 	});
 
 	test("a room CrazyGames asks to join is an invite event, and the room the player is in is told to it", async () => {
@@ -449,6 +454,24 @@ describe("PokiPlatform", () => {
 		expect(fake.calls).toEqual(["gameLoadingFinished", "gameplayStart"]);
 	});
 
+	test("says who is logged in to Poki, with their name, token and picture", async () => {
+		const fake = poki();
+
+		Object.assign(fake.sdk, { getUser: async () => ({ username: "Ada", avatarUrl: "https://a.poki-cdn.com/ada.png" }), getToken: async () => "token-1" });
+		onPoki(fake);
+
+		const platform = new PokiPlatform();
+		const logins: unknown[] = [];
+
+		platform.on("login", (user) => logins.push(user));
+
+		await platform.init();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(logins).toEqual([{ name: "Ada", token: "token-1", avatar: "https://a.poki-cdn.com/ada.png" }]);
+		expect(platform.offersLogin).toBe(true);
+	});
+
 	test("a rejected init leaves Poki not started, and nothing reaches it", async () => {
 		const fake = poki({
 			init: async () => {
@@ -461,6 +484,7 @@ describe("PokiPlatform", () => {
 		const platform = new PokiPlatform();
 
 		expect(await platform.init()).toBe(false);
+		expect(platform.offersLogin).toBe(false);
 
 		await platform.loadingEnd();
 		await platform.gameplayStart();
