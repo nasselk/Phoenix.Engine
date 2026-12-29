@@ -4,4 +4,10 @@
  * A refusal is expected, never an error.
  */
 export declare function resumeAudio(context: AudioContext | null | undefined): void;
+/**
+ * Howler resumes its context on every sound played, an interrupted one included, and leaves a refusal uncaught. This
+ * keeps its tries, one of which brings the sound back, and drops the refusals: a refused resume never settles, so
+ * Howler does not take the context for running. Done at each try, since Howler may replace its context.
+ */
+export declare function quietHowler(howler: object): void;
 //# sourceMappingURL=resume.d.ts.map

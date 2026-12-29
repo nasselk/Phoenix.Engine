@@ -2,7 +2,7 @@ import { Howler } from "howler";
 import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import { waitForUserGesture } from "../utils/gesture";
 import { SoundBuilder } from "./lib/SoundBuilder";
-import { resumeAudio } from "./resume";
+import { quietHowler, resumeAudio } from "./resume";
 export var AudioSystemState;
 (function (AudioSystemState) {
     AudioSystemState[AudioSystemState["NULL"] = 0] = "NULL";
@@ -12,6 +12,7 @@ export var AudioSystemState;
 })(AudioSystemState || (AudioSystemState = {}));
 /** The gestures a browser lets resume an audio context: a tap lifted (iOS needs `touchend`), a click, a key. */
 const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"];
+quietHowler(Howler);
 /**
  * Plays sounds, and holds the volume, the mute and the audio context. Sounds are loaded through
  * the asset manager, as the `sound` kind, and played by the id they were loaded under:

@@ -9,4 +9,23 @@ export function resumeAudio(context) {
         context.resume().catch(() => { });
     }
 }
+const quieted = new WeakSet();
+/**
+ * Howler resumes its context on every sound played, an interrupted one included, and leaves a refusal uncaught. This
+ * keeps its tries, one of which brings the sound back, and drops the refusals: a refused resume never settles, so
+ * Howler does not take the context for running. Done at each try, since Howler may replace its context.
+ */
+export function quietHowler(howler) {
+    const resumer = howler;
+    const autoResume = resumer._autoResume;
+    resumer._autoResume = () => {
+        const context = resumer.ctx;
+        if (context && !quieted.has(context)) {
+            const resume = context.resume.bind(context);
+            context.resume = () => resume().catch(() => new Promise(() => { }));
+            quieted.add(context);
+        }
+        return autoResume.call(resumer);
+    };
+}
 //# sourceMappingURL=resume.js.map

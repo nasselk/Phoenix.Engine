@@ -4,7 +4,7 @@ import { EventEmitter } from "../../../shared/utils/EventEmitter";
 import type { AssetManager } from "../assets/AssetManager";
 import { waitForUserGesture } from "../utils/gesture";
 import { SoundBuilder } from "./lib/SoundBuilder";
-import { resumeAudio } from "./resume";
+import { quietHowler, resumeAudio } from "./resume";
 
 type AudioSystemEvents = {
 	init: [];
@@ -25,6 +25,8 @@ export enum AudioSystemState {
 
 /** The gestures a browser lets resume an audio context: a tap lifted (iOS needs `touchend`), a click, a key. */
 const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"] as const;
+
+quietHowler(Howler);
 
 export interface AudioOptions {
 	globalVolume: number;

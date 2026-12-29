@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import { Howler } from "howler";
+
 import { encodeWav, type PCMSource } from "../../client/src/audio/lib/SoundBuilder";
-import { resumeAudio } from "../../client/src/audio/resume";
+import { quietHowler, resumeAudio } from "../../client/src/audio/resume";
 
 function context(state: string, resume: () => Promise<void> = () => Promise.resolve()): AudioContext & { resumes: number } {
 	const fake = {
@@ -40,6 +42,44 @@ describe("resumeAudio", () => {
 			await new Promise((resolve) => setTimeout(resolve, 10));
 		} finally {
 			process.off("unhandledRejection", listen);
+		}
+
+		expect(unhandled).toEqual([]);
+	});
+});
+
+describe("quietHowler", () => {
+	test("Howler's refused resumes are never unhandled, and it runs again once one is accepted", async () => {
+		const howler = Howler as unknown as { ctx: AudioContext | null; state: string; _autoResume(): void };
+		const { ctx, state, _autoResume } = howler;
+		const unhandled: unknown[] = [];
+		const listen = (reason: unknown) => unhandled.push(reason);
+		let interrupted = true;
+		const audio = context("interrupted", () => (interrupted ? Promise.reject(new DOMException("refused", "InvalidStateError")) : Promise.resolve()));
+
+		process.on("unhandledRejection", listen);
+
+		try {
+			quietHowler(Howler);
+			howler.ctx = audio;
+			howler.state = "suspended";
+			howler._autoResume();
+			howler._autoResume();
+			await new Promise((resolve) => setTimeout(resolve, 10));
+
+			expect(audio.resumes).toBe(2);
+			expect(howler.state).toBe("suspended");
+
+			interrupted = false;
+			howler._autoResume();
+			await new Promise((resolve) => setTimeout(resolve, 10));
+
+			expect(howler.state).toBe("running");
+		} finally {
+			process.off("unhandledRejection", listen);
+			howler.ctx = ctx;
+			howler.state = state;
+			howler._autoResume = _autoResume;
 		}
 
 		expect(unhandled).toEqual([]);
