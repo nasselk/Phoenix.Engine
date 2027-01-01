@@ -32,14 +32,15 @@ export type NetworkStats = {
 	latency: number;
 };
 
-type ChannelState = {
-	bytes: number;
-	messages: number;
-};
-
 type NetworkStatsState = {
-	readonly in: ChannelState;
-	readonly out: ChannelState;
+	readonly in: {
+		bytes: number;
+		messages: number;
+	};
+	readonly out: {
+		bytes: number;
+		messages: number;
+	};
 	since: number;
 };
 
