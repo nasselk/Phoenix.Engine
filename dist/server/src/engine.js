@@ -12,8 +12,8 @@ export class Engine extends EventEmitter {
     constructor(options) {
         super();
         this.rooms = new Map();
-        this.entities = options.entities;
-        this.context = (options.context ?? this);
+        this.entities = options.world.entities;
+        this.context = (options.world.context ?? this);
         this.network = new NetworkSystem(options.network);
         this.loop = new GameLoop(options.loop);
         this.network.route("/rooms/:code", (request) => {

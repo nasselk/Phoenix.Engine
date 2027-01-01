@@ -41,11 +41,11 @@ Everything Phoenix Engine exposes to a game, nested under where a game reaches i
 ```
 Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options), one per page
 ├─ options: world { entities, context?, capacity? (∞ by default; a server room: 65535), seed? }, network? { in, out, simulation? { latency, loss } },
-│           inputs? { binds }, loop? { FPS, speed },
+│           inputs? { binds }, loop? { FPS?, speed? },
 │           assets? (AssetManagerOptions { path?, draco? (decoder folder), ktx2? (transcoder folder), meshopt?, crossOrigin?, headers? }),
-│           renderer? (RenderSystemOptions { renderer?: "WebGL" | "WebGPU", resolution?, fullscreen?, backgroundColor?,
-│                      shadows?: ShadowMapType (unset: nothing casts), toneMapping?, exposure? = 1, three?: WebGLRendererParameters }),
-│           audio? { globalVolume, muteInitial },
+│           renderer? (RenderSystemOptions { backend?: "WebGL" | "WebGPU", resolution?, fullscreen?, backgroundColor?,
+│                      shadows?: ShadowMapType (unset: nothing casts), toneMapping?, exposure? = 1, three?: WebGLRendererParameters, antialias on by default }),
+│           audio? { globalVolume?, muteInitial? },
 │           native? (boolean | { target, contextMenu, zoom, drag, viewport, focus, scroll }, on by default; focus: no Tab, and clicked buttons take no focus;
 │                                            scroll: arrows, Space, Page Up/Down, Home and End scroll nothing outside a text field, nor the wheel outside a list
 │                                            with room to scroll, so a game in an iframe never scrolls its host)
@@ -75,7 +75,7 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  │  ├─ instancesOf(mesh) → { batch, id }[]  where a mesh it batched is drawn now, one per material: to hide one piece of
 │  │  │                                      scenery (batch.setVisibleAt(id, false)) or tint it (setColorAt) after batching
 │  │  └─ release(root)                       frees and forgets the batches made under root (scenery taken down)
-│  ├─ internals: three.WebGLRenderer | WebGPURenderer   renderer: "WebGPU" loads three/webgpu (falls back to WebGL 2 without WebGPU);
+│  ├─ internals: three.WebGLRenderer | WebGPURenderer   backend: "WebGPU" loads three/webgpu (falls back to WebGL 2 without WebGPU);
 │  │                                         it draws built-in materials only: no ShaderMaterial, onBeforeCompile or Text (troika)
 │  ├─ backend                                "WebGL" | "WebGPU" | "WebGPU (WebGL 2)"
 │  ├─ view: HTMLCanvasElement                mount it: document.body.appendChild(engine.renderer.view)
@@ -195,7 +195,7 @@ Entity<C>                                    abstract
    └─ MovingEntity<C>                        same as PositionEntity on the client
 ```
 
-Also exported: `CameraOptions`, `CameraTarget`, `EditorView`, `EditorViewOptions`, `EditorAxis`, `RenderSystem`, `RenderSystemState`, `RenderSystemOptions`, `BatchOptions`, `BatchedInstance`, `AssetManager`, `AssetCache`, `AssetKind`, `AssetKinds`, `AssetLoader`, `AssetManagerOptions`, `AssetManifest`, `AssetSource`, `AssetSources`, `SoundSource`, `AudioSystem`, `AudioOptions`, `SoundBuilder`, `SoundLayer`, `encodeWav(pcm)` → WAV bytes, `PCMSource`, `InputSystem`, `InputSystemOptions`, `ActionCallback`, `NetworkSystem`, `NetworkSystemOptions`, `NetworkState`, `NetworkStats`, `NetworkChannelStats`, `GameLoop`, `GameLoopParams`, `LoopStats`, `ClientWorldOptions`, `PositionEntityOptions` (`x y z pitch yaw roll`), `MovingEntityOptions`, `EngineOptions`, and:
+Also exported: `CameraOptions`, `CameraTarget`, `EditorView`, `EditorViewOptions`, `EditorAxis`, `RenderSystem`, `RenderSystemState`, `RenderSystemOptions`, `BatchOptions`, `BatchedInstance`, `AssetManager`, `AssetCache`, `AssetKind`, `AssetKinds`, `AssetLoader`, `AssetManagerOptions`, `AssetManifest`, `AssetSource`, `AssetSources`, `SoundSource`, `AudioSystem`, `AudioSystemOptions`, `SoundBuilder`, `SoundLayer`, `encodeWav(pcm)` → WAV bytes, `PCMSource`, `InputSystem`, `InputSystemOptions`, `ActionCallback`, `NetworkSystem`, `NetworkSystemOptions`, `NetworkState`, `NetworkStats`, `NetworkChannelStats`, `GameLoop`, `GameLoopOptions`, `LoopStats`, `ClientWorldOptions`, `PositionEntityOptions` (`x y z pitch yaw roll`), `MovingEntityOptions`, `EngineOptions`, and:
 
 ```
 Camera extends three.PerspectiveCamera       new Camera(options?: CameraOptions); the one camera, the game's and the editor's
@@ -306,7 +306,7 @@ createPlatform(options?: CreatePlatformOptions { platform?, roomParam?, fallback
 
 ```
 Engine<In, Out, InSchemas, OutSchemas, D, C>                new Engine(options), one per process
-├─ options: entities (defineEntities), context?, network?, loop? { TPS, turbo, speed }, rooms? { maximum }
+├─ options: world { entities (defineEntities), context? }, network?, loop? { TPS?, turbo?, speed? }, rooms? { maximum? }
 ├─ init()                                    loads Rapier, opens the port, starts ticking
 ├─ destroy()
 ├─ createRoom({ maxPlayers?, capacity?, public = true, inviteCode?, seed? }) → World     RoomOptions; seed: random by default
@@ -383,7 +383,7 @@ Entity<C>                                    abstract
       └─ applyImpulse(x, y, z)
 ```
 
-Also exported: `initPhysics()` (the engine calls it; for tests), `setExitListeners(source, onStop?)` (clean shutdown on signals), `POSITION_EPSILON`, `ROTATION_EPSILON`, `MAX_INVITE_CODE_ATTEMPTS`, `RoomOptions`, `DEFAULT_NETWORK_SETTINGS`, `NetworkSettings`, `NetworkSystemOptions`, `EventLimit`, `EventLimits`, `SocketState`, `SocketData`, `ServerWorldOptions`, `RoomEvents`, `PositionEntityOptions`, `MovingEntityOptions`, `GameLoopParams`, `LoopStats`, `EngineOptions`.
+Also exported: `initPhysics()` (the engine calls it; for tests), `setExitListeners(source, onStop?)` (clean shutdown on signals), `POSITION_EPSILON`, `ROTATION_EPSILON`, `MAX_INVITE_CODE_ATTEMPTS`, `RoomOptions`, `DEFAULT_NETWORK_SETTINGS`, `NetworkSettings`, `NetworkSystemOptions`, `EventLimit`, `EventLimits`, `SocketState`, `SocketData`, `ServerWorldOptions`, `RoomEvents`, `PositionEntityOptions`, `MovingEntityOptions`, `GameLoopOptions`, `LoopStats`, `EngineOptions`.
 
 ## `phoenix.engine` (shared, re-exported by both sides)
 

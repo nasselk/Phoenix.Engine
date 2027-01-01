@@ -3,9 +3,9 @@ import { EventEmitter } from "../../shared/utils/EventEmitter";
 import { credit, log } from "../../shared/utils/logger";
 import type { EntityDefinitions } from "../../shared/world/registry";
 import { AssetManager, type AssetManagerOptions } from "./assets/AssetManager";
-import { type AudioOptions, AudioSystem } from "./audio/AudioSystem";
+import { AudioSystem, type AudioSystemOptions } from "./audio/AudioSystem";
 import { InputSystem, type InputSystemOptions } from "./controls/InputSystem";
-import { GameLoop, type GameLoopParams } from "./GameLoop";
+import { GameLoop, type GameLoopOptions } from "./GameLoop";
 import { native, type NativeOptions } from "./native";
 import { NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 import { RenderSystem, type RenderSystemOptions } from "./rendering/RenderSystem";
@@ -17,16 +17,16 @@ type EngineEvents = {
 	destroy: [];
 };
 
-/** Everything the engine is handed: the world, and optionally the loop, networking and inputs to bring up with it. */
+/** Everything the engine is handed: each system's own options, under the name the engine holds that system by. */
 export type EngineOptions<In extends readonly string[] = [], Out extends readonly string[] = [], InSchemas = {}, OutSchemas = {}, Action extends string = never, D extends EntityDefinitions = EntityDefinitions, C = never> = {
 	readonly world: ClientWorldOptions<D, C>;
-	readonly loop?: Partial<GameLoopParams>;
+	readonly loop?: GameLoopOptions;
 	readonly network?: NetworkSystemOptions<In, Out, InSchemas, OutSchemas>;
 	readonly inputs?: InputSystemOptions<Action>;
 	readonly assets?: AssetManagerOptions;
 	/** How the canvas is set up: its resolution, its backdrop, and the three.js parameters behind it. */
 	readonly renderer?: RenderSystemOptions;
-	readonly audio?: Partial<AudioOptions>;
+	readonly audio?: AudioSystemOptions;
 	/**
 	 * Make the page behave like an application rather than a document: no context menu, no zooming,
 	 * nothing dragged out of it. On unless a game says otherwise, and undone by `destroy`. The half
@@ -55,10 +55,6 @@ export class Engine<
 	public readonly world: World<D, ContextOf<C, this>>;
 	public readonly isMobile: boolean;
 
-	/** Kept from the options until `init`, which is when there is a canvas and a context to apply them to. */
-	private readonly rendering: RenderSystemOptions;
-	private readonly sound: Partial<AudioOptions>;
-
 	private readonly ordinary?: () => void;
 
 	public constructor(options: EngineOptions<In, Out, InSchemas, OutSchemas, Action, D, C>) {
@@ -74,15 +70,13 @@ export class Engine<
 		const urlParams = new URLSearchParams(window.location.search);
 
 		this.isMobile = isMobileDevice().any || urlParams.get("forceMobile") === "true";
-		this.rendering = options.renderer ?? {};
-		this.sound = options.audio ?? {};
 
 		this.loop = new GameLoop(options.loop);
 		this.assets = new AssetManager(options.assets);
-		this.renderer = new RenderSystem(this.assets);
+		this.renderer = new RenderSystem(this.assets, options.renderer);
 		this.network = new NetworkSystem<In, Out, InSchemas, OutSchemas>(options.network);
 		this.inputs = new InputSystem<Action>(options.inputs);
-		this.audio = new AudioSystem(this.assets);
+		this.audio = new AudioSystem(this.assets, options.audio);
 		this.world = new World<D, ContextOf<C, this>>({ ...world, context: (world.context ?? this) as ContextOf<C, this> });
 
 		this.renderer.scene.add(this.world.group);
@@ -100,18 +94,9 @@ export class Engine<
 
 		log("Phoenix Client", "Initializing the engine...");
 
-		// The game's own over the defaults, `three` included: antialiasing is chosen when the context is
-		// made, so unlike the resolution it cannot be changed later.
-		const renderer = this.renderer
-			.init({
-				backgroundColor: 0x000000,
-				resolution: 1,
-				...this.rendering,
-				three: { antialias: true, ...this.rendering.three },
-			})
-			.then((three) => this.assets.init(three));
+		const renderer = this.renderer.init().then((three) => this.assets.init(three));
 
-		const audio = this.audio.init(this.sound);
+		const audio = this.audio.init();
 
 		this.inputs.init(this.renderer.view);
 

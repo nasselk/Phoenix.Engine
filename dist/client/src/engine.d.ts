@@ -2,9 +2,9 @@ import type { SchemasFor } from "../../shared/networking/protocol";
 import { EventEmitter } from "../../shared/utils/EventEmitter";
 import type { EntityDefinitions } from "../../shared/world/registry";
 import { AssetManager, type AssetManagerOptions } from "./assets/AssetManager";
-import { type AudioOptions, AudioSystem } from "./audio/AudioSystem";
+import { AudioSystem, type AudioSystemOptions } from "./audio/AudioSystem";
 import { InputSystem, type InputSystemOptions } from "./controls/InputSystem";
-import { GameLoop, type GameLoopParams } from "./GameLoop";
+import { GameLoop, type GameLoopOptions } from "./GameLoop";
 import { type NativeOptions } from "./native";
 import { NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 import { RenderSystem, type RenderSystemOptions } from "./rendering/RenderSystem";
@@ -13,16 +13,16 @@ type EngineEvents = {
     init: [];
     destroy: [];
 };
-/** Everything the engine is handed: the world, and optionally the loop, networking and inputs to bring up with it. */
+/** Everything the engine is handed: each system's own options, under the name the engine holds that system by. */
 export type EngineOptions<In extends readonly string[] = [], Out extends readonly string[] = [], InSchemas = {}, OutSchemas = {}, Action extends string = never, D extends EntityDefinitions = EntityDefinitions, C = never> = {
     readonly world: ClientWorldOptions<D, C>;
-    readonly loop?: Partial<GameLoopParams>;
+    readonly loop?: GameLoopOptions;
     readonly network?: NetworkSystemOptions<In, Out, InSchemas, OutSchemas>;
     readonly inputs?: InputSystemOptions<Action>;
     readonly assets?: AssetManagerOptions;
     /** How the canvas is set up: its resolution, its backdrop, and the three.js parameters behind it. */
     readonly renderer?: RenderSystemOptions;
-    readonly audio?: Partial<AudioOptions>;
+    readonly audio?: AudioSystemOptions;
     /**
      * Make the page behave like an application rather than a document: no context menu, no zooming,
      * nothing dragged out of it. On unless a game says otherwise, and undone by `destroy`. The half
@@ -40,9 +40,6 @@ export declare class Engine<const In extends readonly string[] = [], const Out e
     readonly inputs: InputSystem<Action>;
     readonly world: World<D, ContextOf<C, this>>;
     readonly isMobile: boolean;
-    /** Kept from the options until `init`, which is when there is a canvas and a context to apply them to. */
-    private readonly rendering;
-    private readonly sound;
     private readonly ordinary?;
     constructor(options: EngineOptions<In, Out, InSchemas, OutSchemas, Action, D, C>);
     /**

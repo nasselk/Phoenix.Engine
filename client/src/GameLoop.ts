@@ -1,9 +1,11 @@
 import { Loop } from "../../shared/utils/Loop";
 import { createTimings, type Timings, toRate } from "../../shared/utils/perfStats";
 
-export type GameLoopParams = {
-	FPS: number;
-	speed: number;
+export type GameLoopOptions = {
+	/** The most frames a second. Defaults to `Infinity`, the display's rate. */
+	readonly FPS?: number;
+	/** How fast time passes. Defaults to 1. */
+	readonly speed?: number;
 };
 
 export type LoopStats = {
@@ -22,8 +24,8 @@ export class GameLoop extends Loop<"frame", LoopStats> {
 
 	private next?: number;
 
-	public constructor(config?: Partial<GameLoopParams>) {
-		super("frame", "Game Loop", config?.FPS ?? Infinity, config?.speed ?? 1);
+	public constructor(options: GameLoopOptions = {}) {
+		super("frame", "Game Loop", options.FPS ?? Infinity, options.speed ?? 1);
 
 		this.stats = {
 			FPS: 0,

@@ -21,9 +21,10 @@ quietHowler(Howler);
  *   engine.audio.play("jump");
  */
 export class AudioSystem extends EventEmitter {
-    constructor(assets) {
+    constructor(assets, options = {}) {
         super();
         this.assets = assets;
+        this.options = options;
         /** iOS suspends the audio context when the page goes to the background or a call comes in, and lets it resume only inside a gesture: every one resumes it, not just the first. */
         this.wake = () => {
             resumeAudio(Howler.ctx);
@@ -31,16 +32,16 @@ export class AudioSystem extends EventEmitter {
         this.initialized = AudioSystemState.NULL;
         this.soundBuilder = new SoundBuilder(assets.cache);
     }
-    async init(settings = {}) {
+    async init() {
         if (this.initialized !== AudioSystemState.NULL) {
             throw new Error("AudioSystem is already initialized or destroyed");
         }
         this.initialized = AudioSystemState.INITIALIZING;
         // Apply initial settings
-        if (settings.globalVolume !== undefined)
-            this.volume = settings.globalVolume;
-        if (settings.muteInitial !== undefined)
-            this.muted = settings.muteInitial;
+        if (this.options.globalVolume !== undefined)
+            this.volume = this.options.globalVolume;
+        if (this.options.muteInitial !== undefined)
+            this.muted = this.options.muteInitial;
         void waitForUserGesture().then(() => resumeAudio(Howler.ctx));
         for (const type of WAKE_EVENTS) {
             window.addEventListener(type, this.wake, { capture: true, passive: true });

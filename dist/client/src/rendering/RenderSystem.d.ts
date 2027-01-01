@@ -14,9 +14,11 @@ type RenderSystemEvents = {
 };
 export type RenderSystemOptions = {
     /** "WebGPU" uses three.js's WebGPURenderer, loaded only then, which falls back to WebGL 2 where WebGPU is missing. It draws the built-in materials, not `ShaderMaterial` or `onBeforeCompile` patches. */
-    readonly renderer?: "WebGL" | "WebGPU";
+    readonly backend?: "WebGL" | "WebGPU";
+    /** A fraction of the screen's native resolution. Defaults to 1. */
     readonly resolution?: number;
     readonly fullscreen?: boolean;
+    /** Defaults to black. */
     readonly backgroundColor?: ColorRepresentation;
     /** How shadow edges are filtered, e.g. `PCFShadowMap`. Unset, nothing casts a shadow. */
     readonly shadows?: ShadowMapType;
@@ -24,7 +26,7 @@ export type RenderSystemOptions = {
     readonly toneMapping?: ToneMapping;
     /** Brightness before tone mapping. Defaults to 1. */
     readonly exposure?: number;
-    /** Passed to the WebGL renderer; the WebGPU one takes `antialias`, `alpha`, `depth`, `stencil` and `logarithmicDepthBuffer` from it. */
+    /** Passed to the WebGL renderer, with `antialias` on by default; the WebGPU one takes `antialias`, `alpha`, `depth`, `stencil` and `logarithmicDepthBuffer` from it. */
     readonly three?: Omit<WebGLRendererParameters, "canvas">;
 };
 export declare enum RenderSystemState {
@@ -35,6 +37,7 @@ export declare enum RenderSystemState {
 }
 /** The three.js renderer: the canvas, the WebGL or WebGPU context, the scene and the cameras. */
 export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
+    private readonly options;
     protected canvas: HTMLCanvasElement;
     readonly internals: WebGLRenderer | WebGPURenderer;
     /** The 3D scene */
@@ -54,7 +57,7 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
     private active;
     /** The canvas's shape at the last resize, which a camera made active is fitted to. */
     private aspect;
-    constructor(assets: AssetManager, view?: HTMLCanvasElement);
+    constructor(assets: AssetManager, options?: RenderSystemOptions, view?: HTMLCanvasElement);
     /**
      * The camera the scene is drawn from, and the only one that hears the canvas's mouse and touch:
      * `camera` until something else is set, such as the editor's flying camera. Set `camera` back to
@@ -63,12 +66,11 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
     get activeCamera(): Camera;
     set activeCamera(camera: Camera);
     /**
-     * Initializes the renderer with the provided settings and prepares it for rendering.
-     * @param settings
+     * Creates the WebGL or WebGPU context from the options and prepares it for rendering.
      *
      * @returns A promise that resolves when the renderer is initialized and ready to use.
      */
-    init(settings?: RenderSystemOptions): Promise<WebGLRenderer | WebGPURenderer>;
+    init(): Promise<WebGLRenderer | WebGPURenderer>;
     /**
      * The main rendering function that is called on each animation frame. It calculates the time delta since the last frame, runs any registered timers, and renders the scene using the renderer.
      *

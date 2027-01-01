@@ -1,9 +1,9 @@
 import { Loop } from "../../shared/utils/Loop";
 import { type Timings } from "../../shared/utils/perfStats";
-export type GameLoopParams = {
-    TPS: number;
-    turbo: boolean;
-    speed: number;
+export type GameLoopOptions = {
+    readonly TPS?: number;
+    readonly turbo?: boolean;
+    readonly speed?: number;
 };
 export type LoopStats = {
     TPS: number;
@@ -21,7 +21,7 @@ export declare class GameLoop extends Loop<"tick", LoopStats> {
     readonly stats: LoopStats;
     private next?;
     private immediate;
-    constructor(config?: Partial<GameLoopParams>);
+    constructor(options?: GameLoopOptions);
     get maxTickRate(): number;
     set maxTickRate(value: number);
     get tickID(): number;

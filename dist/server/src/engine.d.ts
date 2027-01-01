@@ -1,8 +1,9 @@
 import { type RoomOccupancy } from "../../shared/networking/invite";
 import type { ContractOf, SchemasFor } from "../../shared/networking/protocol";
 import { EventEmitter } from "../../shared/utils/EventEmitter";
-import type { EntityDefinitions, EntityRegistry } from "../../shared/world/registry";
-import { GameLoop, type GameLoopParams } from "./GameLoop";
+import type { EntityDefinitions } from "../../shared/world/registry";
+import type { WorldOptions } from "../../shared/world/world";
+import { GameLoop, type GameLoopOptions } from "./GameLoop";
 import { NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 import { World } from "./world/world";
 type EngineEvents = {
@@ -11,12 +12,11 @@ type EngineEvents = {
 };
 export declare const MAX_INVITE_CODE_ATTEMPTS = 100;
 export type EngineOptions<In extends readonly string[] = [], Out extends readonly string[] = [], InSchemas = {}, OutSchemas = {}, D extends EntityDefinitions = EntityDefinitions, C = never> = {
-    readonly entities: EntityRegistry<D>;
-    readonly context?: C;
+    readonly world: Pick<WorldOptions<D, C>, "entities" | "context">;
     readonly network?: NetworkSystemOptions<In, Out, InSchemas, OutSchemas>;
-    readonly loop?: Partial<GameLoopParams>;
+    readonly loop?: GameLoopOptions;
     readonly rooms?: {
-        maximum?: number;
+        readonly maximum?: number;
     };
 };
 export type RoomOptions = {

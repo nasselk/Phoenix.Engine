@@ -16,7 +16,7 @@ class Referee extends Box {
 }
 
 function createEngine() {
-	return new Engine({ entities: defineEntities({ box: Box, referee: Referee }) });
+	return new Engine({ world: { entities: defineEntities({ box: Box, referee: Referee }) } });
 }
 
 function fill(room: { join(socket: never): boolean }, players: number): void {
@@ -47,6 +47,16 @@ describe("Engine rooms", () => {
 
 		expect(engine.rooms.size).toBe(500);
 		expect(seen.size).toBe(INVITE_CODE_ALPHABET.length);
+	});
+
+	test("every room's entities are handed the world's context, or the engine without one", () => {
+		const entities = defineEntities({ box: Box });
+		const game = { name: "game" };
+		const engine = new Engine({ world: { entities } });
+		const contextOf = (box: Box) => (box as unknown as { context: unknown }).context;
+
+		expect(contextOf(engine.createRoom().spawn("box"))).toBe(engine);
+		expect(contextOf(new Engine({ world: { entities, context: game } }).createRoom().spawn("box"))).toBe(game);
 	});
 
 	test("fullestRoom picks the fullest public room with a free seat", () => {

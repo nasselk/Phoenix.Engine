@@ -4,7 +4,8 @@ import { initPhysics } from "../../shared/physics/rapier";
 import { EventEmitter } from "../../shared/utils/EventEmitter";
 import { credit, log } from "../../shared/utils/logger";
 import type { EntityDefinitions, EntityRegistry } from "../../shared/world/registry";
-import { GameLoop, type GameLoopParams } from "./GameLoop";
+import type { WorldOptions } from "../../shared/world/world";
+import { GameLoop, type GameLoopOptions } from "./GameLoop";
 import { NetworkSystem, type NetworkSystemOptions } from "./networking/NetworkSystem";
 import { World } from "./world/world";
 
@@ -20,14 +21,15 @@ const RANDOM_BYTES = new Uint8Array(INVITE_CODE_LENGTH);
 /** Bytes at or past this would make the first letters of the alphabet likelier than the rest. */
 const UNBIASED_BYTES = 256 - (256 % INVITE_CODE_ALPHABET.length);
 
-/** Everything the engine is handed: the room capacity, and optionally the networking to bring up with it. */
+/** Everything the engine is handed: each system's own options, under the name the engine holds that system by. */
 export type EngineOptions<In extends readonly string[] = [], Out extends readonly string[] = [], InSchemas = {}, OutSchemas = {}, D extends EntityDefinitions = EntityDefinitions, C = never> = {
-	readonly entities: EntityRegistry<D>;
-	readonly context?: C;
+	/** What every room is opened with. */
+	readonly world: Pick<WorldOptions<D, C>, "entities" | "context">;
 	readonly network?: NetworkSystemOptions<In, Out, InSchemas, OutSchemas>;
-	readonly loop?: Partial<GameLoopParams>;
+	readonly loop?: GameLoopOptions;
 	readonly rooms?: {
-		maximum?: number;
+		/** How many can be open at once. Unlimited by default. */
+		readonly maximum?: number;
 	};
 };
 
@@ -85,8 +87,8 @@ export class Engine<const In extends readonly string[] = [], const Out extends r
 		super();
 
 		this.rooms = new Map();
-		this.entities = options.entities;
-		this.context = (options.context ?? this) as ContextOf<C, this>;
+		this.entities = options.world.entities;
+		this.context = (options.world.context ?? this) as ContextOf<C, this>;
 		this.network = new NetworkSystem<In, Out, InSchemas, OutSchemas, ContractOf<In, Out, InSchemas, OutSchemas>, this["Room"]>(options.network);
 		this.loop = new GameLoop(options.loop);
 

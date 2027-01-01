@@ -1,10 +1,13 @@
 import { Loop } from "../../shared/utils/Loop";
 import { createTimings, type Timings, toRate } from "../../shared/utils/perfStats";
 
-export type GameLoopParams = {
-	TPS: number;
-	turbo: boolean;
-	speed: number;
+export type GameLoopOptions = {
+	/** Ticks a second. Defaults to 60. */
+	readonly TPS?: number;
+	/** Ticks closer to the rate, at the cost of a busy core. Off by default. */
+	readonly turbo?: boolean;
+	/** How fast time passes. Defaults to 1. */
+	readonly speed?: number;
 };
 
 export type LoopStats = {
@@ -33,10 +36,10 @@ export class GameLoop extends Loop<"tick", LoopStats> {
 	private next?: ReturnType<typeof setTimeout> | ReturnType<typeof setImmediate>;
 	private immediate = false;
 
-	public constructor(config?: Partial<GameLoopParams>) {
-		super("tick", "Game Loop", config?.TPS ?? 60, config?.speed ?? 1, true);
+	public constructor(options: GameLoopOptions = {}) {
+		super("tick", "Game Loop", options.TPS ?? 60, options.speed ?? 1, true);
 
-		this.turbo = config?.turbo ?? false;
+		this.turbo = options.turbo ?? false;
 
 		this.stats = {
 			TPS: 0,

@@ -19,9 +19,11 @@ type RenderSystemEvents = {
 
 export type RenderSystemOptions = {
 	/** "WebGPU" uses three.js's WebGPURenderer, loaded only then, which falls back to WebGL 2 where WebGPU is missing. It draws the built-in materials, not `ShaderMaterial` or `onBeforeCompile` patches. */
-	readonly renderer?: "WebGL" | "WebGPU";
+	readonly backend?: "WebGL" | "WebGPU";
+	/** A fraction of the screen's native resolution. Defaults to 1. */
 	readonly resolution?: number;
 	readonly fullscreen?: boolean;
+	/** Defaults to black. */
 	readonly backgroundColor?: ColorRepresentation;
 	/** How shadow edges are filtered, e.g. `PCFShadowMap`. Unset, nothing casts a shadow. */
 	readonly shadows?: ShadowMapType;
@@ -29,7 +31,7 @@ export type RenderSystemOptions = {
 	readonly toneMapping?: ToneMapping;
 	/** Brightness before tone mapping. Defaults to 1. */
 	readonly exposure?: number;
-	/** Passed to the WebGL renderer; the WebGPU one takes `antialias`, `alpha`, `depth`, `stencil` and `logarithmicDepthBuffer` from it. */
+	/** Passed to the WebGL renderer, with `antialias` on by default; the WebGPU one takes `antialias`, `alpha`, `depth`, `stencil` and `logarithmicDepthBuffer` from it. */
 	readonly three?: Omit<WebGLRendererParameters, "canvas">;
 };
 
@@ -73,12 +75,16 @@ export class RenderSystem extends EventEmitter<RenderSystemEvents> {
 	/** The canvas's shape at the last resize, which a camera made active is fitted to. */
 	private aspect = 1;
 
-	public constructor(assets: AssetManager, view?: HTMLCanvasElement) {
+	public constructor(
+		assets: AssetManager,
+		private readonly options: RenderSystemOptions = {},
+		view?: HTMLCanvasElement,
+	) {
 		super();
 
 		this.view = view ?? this.createRenderingView();
 		this.initialized = RenderSystemState.NULL;
-		this.resolution = 1;
+		this.resolution = options.resolution ?? 1;
 
 		this.scene = new Scene();
 		this.camera = new Camera();
@@ -111,30 +117,31 @@ export class RenderSystem extends EventEmitter<RenderSystemEvents> {
 	}
 
 	/**
-	 * Initializes the renderer with the provided settings and prepares it for rendering.
-	 * @param settings
+	 * Creates the WebGL or WebGPU context from the options and prepares it for rendering.
 	 *
 	 * @returns A promise that resolves when the renderer is initialized and ready to use.
 	 */
-	public async init(settings: RenderSystemOptions = {}): Promise<WebGLRenderer | WebGPURenderer> {
+	public async init(): Promise<WebGLRenderer | WebGPURenderer> {
 		if (this.initialized !== RenderSystemState.NULL) {
 			throw new Error("Renderer is already initialized or destroyed");
 		}
 
 		this.initialized = RenderSystemState.INITIALIZING;
-		this.resolution = settings.resolution ?? 1;
 
-		(this as { internals: WebGLRenderer | WebGPURenderer }).internals = settings.renderer === "WebGPU" ? await this.createWebGPURenderer(settings.three) : new WebGLRenderer({ powerPreference: "high-performance", ...settings.three, canvas: this.canvas });
+		const { backend, backgroundColor, shadows, toneMapping, exposure, fullscreen } = this.options;
+		const three = { antialias: true, ...this.options.three };
 
-		this.internals.setClearColor(settings.backgroundColor ?? "black");
+		(this as { internals: WebGLRenderer | WebGPURenderer }).internals = backend === "WebGPU" ? await this.createWebGPURenderer(three) : new WebGLRenderer({ powerPreference: "high-performance", ...three, canvas: this.canvas });
 
-		this.internals.shadowMap.enabled = settings.shadows !== undefined;
-		this.internals.shadowMap.type = settings.shadows ?? this.internals.shadowMap.type;
-		this.internals.toneMapping = settings.toneMapping ?? NoToneMapping;
-		this.internals.toneMappingExposure = settings.exposure ?? 1;
+		this.internals.setClearColor(backgroundColor ?? "black");
 
-		if (settings.fullscreen) {
-			void this.setFullscreen(settings.fullscreen);
+		this.internals.shadowMap.enabled = shadows !== undefined;
+		this.internals.shadowMap.type = shadows ?? this.internals.shadowMap.type;
+		this.internals.toneMapping = toneMapping ?? NoToneMapping;
+		this.internals.toneMappingExposure = exposure ?? 1;
+
+		if (fullscreen) {
+			void this.setFullscreen(fullscreen);
 		}
 
 		this.initialized = RenderSystemState.INITIALIZED;
@@ -248,7 +255,7 @@ export class RenderSystem extends EventEmitter<RenderSystemEvents> {
 		return (this.internals.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? "WebGPU" : "WebGPU (WebGL 2)";
 	}
 
-	private async createWebGPURenderer(three: RenderSystemOptions["three"] = {}): Promise<WebGPURenderer> {
+	private async createWebGPURenderer(three: NonNullable<RenderSystemOptions["three"]>): Promise<WebGPURenderer> {
 		const { WebGPURenderer } = await import("three/webgpu");
 		const { antialias, alpha, depth, stencil, logarithmicDepthBuffer } = three;
 		const renderer = new WebGPURenderer({ canvas: this.canvas, powerPreference: "high-performance", antialias, alpha, depth, stencil, logarithmicDepthBuffer });

@@ -28,10 +28,12 @@ const WAKE_EVENTS = ["touchend", "pointerup", "pointerdown", "keydown"] as const
 
 quietHowler(Howler);
 
-export interface AudioOptions {
-	globalVolume: number;
-	muteInitial: boolean;
-}
+export type AudioSystemOptions = {
+	/** From 0 to 1. Defaults to 1. */
+	readonly globalVolume?: number;
+	/** Whether it starts muted. Off by default. */
+	readonly muteInitial?: boolean;
+};
 
 /**
  * Plays sounds, and holds the volume, the mute and the audio context. Sounds are loaded through
@@ -47,7 +49,10 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 	/** Synthesises sounds in code and keeps them in the asset cache, to play like loaded ones. */
 	public readonly soundBuilder: SoundBuilder;
 
-	public constructor(private readonly assets: AssetManager) {
+	public constructor(
+		private readonly assets: AssetManager,
+		private readonly options: AudioSystemOptions = {},
+	) {
 		super();
 
 		this.initialized = AudioSystemState.NULL;
@@ -59,7 +64,7 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 		resumeAudio(Howler.ctx);
 	};
 
-	public async init(settings: Partial<AudioOptions> = {}): Promise<void> {
+	public async init(): Promise<void> {
 		if (this.initialized !== AudioSystemState.NULL) {
 			throw new Error("AudioSystem is already initialized or destroyed");
 		}
@@ -67,8 +72,8 @@ export class AudioSystem extends EventEmitter<AudioSystemEvents> {
 		this.initialized = AudioSystemState.INITIALIZING;
 
 		// Apply initial settings
-		if (settings.globalVolume !== undefined) this.volume = settings.globalVolume;
-		if (settings.muteInitial !== undefined) this.muted = settings.muteInitial;
+		if (this.options.globalVolume !== undefined) this.volume = this.options.globalVolume;
+		if (this.options.muteInitial !== undefined) this.muted = this.options.muteInitial;
 
 		void waitForUserGesture().then(() => resumeAudio(Howler.ctx));
 

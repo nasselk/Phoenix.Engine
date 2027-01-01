@@ -1,10 +1,10 @@
 import { Loop } from "../../shared/utils/Loop";
 import { createTimings, toRate } from "../../shared/utils/perfStats";
 export class GameLoop extends Loop {
-    constructor(config) {
-        super("tick", "Game Loop", config?.TPS ?? 60, config?.speed ?? 1, true);
+    constructor(options = {}) {
+        super("tick", "Game Loop", options.TPS ?? 60, options.speed ?? 1, true);
         this.immediate = false;
-        this.turbo = config?.turbo ?? false;
+        this.turbo = options.turbo ?? false;
         this.stats = {
             TPS: 0,
             low99: 0,

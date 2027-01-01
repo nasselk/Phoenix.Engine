@@ -15,13 +15,14 @@ export var RenderSystemState;
 })(RenderSystemState || (RenderSystemState = {}));
 /** The three.js renderer: the canvas, the WebGL or WebGPU context, the scene and the cameras. */
 export class RenderSystem extends EventEmitter {
-    constructor(assets, view) {
+    constructor(assets, options = {}, view) {
         super();
+        this.options = options;
         /** The canvas's shape at the last resize, which a camera made active is fitted to. */
         this.aspect = 1;
         this.view = view ?? this.createRenderingView();
         this.initialized = RenderSystemState.NULL;
-        this.resolution = 1;
+        this.resolution = options.resolution ?? 1;
         this.scene = new Scene();
         this.camera = new Camera();
         this.active = this.camera;
@@ -47,25 +48,25 @@ export class RenderSystem extends EventEmitter {
         camera.fit(this.aspect);
     }
     /**
-     * Initializes the renderer with the provided settings and prepares it for rendering.
-     * @param settings
+     * Creates the WebGL or WebGPU context from the options and prepares it for rendering.
      *
      * @returns A promise that resolves when the renderer is initialized and ready to use.
      */
-    async init(settings = {}) {
+    async init() {
         if (this.initialized !== RenderSystemState.NULL) {
             throw new Error("Renderer is already initialized or destroyed");
         }
         this.initialized = RenderSystemState.INITIALIZING;
-        this.resolution = settings.resolution ?? 1;
-        this.internals = settings.renderer === "WebGPU" ? await this.createWebGPURenderer(settings.three) : new WebGLRenderer({ powerPreference: "high-performance", ...settings.three, canvas: this.canvas });
-        this.internals.setClearColor(settings.backgroundColor ?? "black");
-        this.internals.shadowMap.enabled = settings.shadows !== undefined;
-        this.internals.shadowMap.type = settings.shadows ?? this.internals.shadowMap.type;
-        this.internals.toneMapping = settings.toneMapping ?? NoToneMapping;
-        this.internals.toneMappingExposure = settings.exposure ?? 1;
-        if (settings.fullscreen) {
-            void this.setFullscreen(settings.fullscreen);
+        const { backend, backgroundColor, shadows, toneMapping, exposure, fullscreen } = this.options;
+        const three = { antialias: true, ...this.options.three };
+        this.internals = backend === "WebGPU" ? await this.createWebGPURenderer(three) : new WebGLRenderer({ powerPreference: "high-performance", ...three, canvas: this.canvas });
+        this.internals.setClearColor(backgroundColor ?? "black");
+        this.internals.shadowMap.enabled = shadows !== undefined;
+        this.internals.shadowMap.type = shadows ?? this.internals.shadowMap.type;
+        this.internals.toneMapping = toneMapping ?? NoToneMapping;
+        this.internals.toneMappingExposure = exposure ?? 1;
+        if (fullscreen) {
+            void this.setFullscreen(fullscreen);
         }
         this.initialized = RenderSystemState.INITIALIZED;
         this.resize();
@@ -155,7 +156,7 @@ export class RenderSystem extends EventEmitter {
         }
         return this.internals.backend.isWebGPUBackend ? "WebGPU" : "WebGPU (WebGL 2)";
     }
-    async createWebGPURenderer(three = {}) {
+    async createWebGPURenderer(three) {
         const { WebGPURenderer } = await import("three/webgpu");
         const { antialias, alpha, depth, stencil, logarithmicDepthBuffer } = three;
         const renderer = new WebGPURenderer({ canvas: this.canvas, powerPreference: "high-performance", antialias, alpha, depth, stencil, logarithmicDepthBuffer });

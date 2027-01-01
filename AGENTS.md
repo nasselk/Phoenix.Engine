@@ -73,6 +73,7 @@ Every runtime dependency of `dist/` goes in the **root** `package.json` (the wor
 
 **Object model**
 - Game objects are class hierarchies (`Entity` → `PositionEntity` → `MovingEntity`) with their own `update`. **No ECS.**
+- Every system takes its settings as one constructor argument, `options`, typed `<ClassName>Options` (`readonly` fields, optional unless there is no sensible default), and applies its own defaults. What it depends on is a separate argument before it: `new AudioSystem(assets, options)`. `init()` takes no settings. `EngineOptions` lists each system's options under the name the engine holds it by.
 - Whatever a class starts, its `destroy` stops. Rooms free their Rapier world on `destroy`; nothing may touch a room after `destroyRoom`.
 
 **The wire**

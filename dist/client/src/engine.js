@@ -19,14 +19,12 @@ export class Engine extends EventEmitter {
         }
         const urlParams = new URLSearchParams(window.location.search);
         this.isMobile = isMobileDevice().any || urlParams.get("forceMobile") === "true";
-        this.rendering = options.renderer ?? {};
-        this.sound = options.audio ?? {};
         this.loop = new GameLoop(options.loop);
         this.assets = new AssetManager(options.assets);
-        this.renderer = new RenderSystem(this.assets);
+        this.renderer = new RenderSystem(this.assets, options.renderer);
         this.network = new NetworkSystem(options.network);
         this.inputs = new InputSystem(options.inputs);
-        this.audio = new AudioSystem(this.assets);
+        this.audio = new AudioSystem(this.assets, options.audio);
         this.world = new World({ ...world, context: (world.context ?? this) });
         this.renderer.scene.add(this.world.group);
     }
@@ -40,17 +38,8 @@ export class Engine extends EventEmitter {
     async init(...promises) {
         credit("Client");
         log("Phoenix Client", "Initializing the engine...");
-        // The game's own over the defaults, `three` included: antialiasing is chosen when the context is
-        // made, so unlike the resolution it cannot be changed later.
-        const renderer = this.renderer
-            .init({
-            backgroundColor: 0x000000,
-            resolution: 1,
-            ...this.rendering,
-            three: { antialias: true, ...this.rendering.three },
-        })
-            .then((three) => this.assets.init(three));
-        const audio = this.audio.init(this.sound);
+        const renderer = this.renderer.init().then((three) => this.assets.init(three));
+        const audio = this.audio.init();
         this.inputs.init(this.renderer.view);
         // The world first, then the draw, so the renderer sees this frame's positions.
         this.loop.on("frame", (deltaTime, now) => {

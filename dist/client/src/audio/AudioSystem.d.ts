@@ -16,10 +16,12 @@ export declare enum AudioSystemState {
     INITIALIZED = 2,
     DESTROYED = 3
 }
-export interface AudioOptions {
-    globalVolume: number;
-    muteInitial: boolean;
-}
+export type AudioSystemOptions = {
+    /** From 0 to 1. Defaults to 1. */
+    readonly globalVolume?: number;
+    /** Whether it starts muted. Off by default. */
+    readonly muteInitial?: boolean;
+};
 /**
  * Plays sounds, and holds the volume, the mute and the audio context. Sounds are loaded through
  * the asset manager, as the `sound` kind, and played by the id they were loaded under:
@@ -29,14 +31,15 @@ export interface AudioOptions {
  */
 export declare class AudioSystem extends EventEmitter<AudioSystemEvents> {
     private readonly assets;
+    private readonly options;
     /** The current state of the rendering system. */
     initialized: AudioSystemState;
     /** Synthesises sounds in code and keeps them in the asset cache, to play like loaded ones. */
     readonly soundBuilder: SoundBuilder;
-    constructor(assets: AssetManager);
+    constructor(assets: AssetManager, options?: AudioSystemOptions);
     /** iOS suspends the audio context when the page goes to the background or a call comes in, and lets it resume only inside a gesture: every one resumes it, not just the first. */
     private readonly wake;
-    init(settings?: Partial<AudioOptions>): Promise<void>;
+    init(): Promise<void>;
     /**
      * Plays a previously loaded sound.
      *
