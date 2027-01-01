@@ -86,6 +86,8 @@ Engine<In, Out, InSchemas, OutSchemas, Action, D, C>        new Engine(options),
 │  │                                         Programs read once each, a frame going by every 8 ms; one object at a time where the
 │  │                                         driver cannot link in the background (Firefox, most phones). WebGL only
 │  ├─ resize(w?, h?), render(dt, now?), setFullscreen(b?), isFullscreen
+│  ├─ screenshot(saveAs?) → Promise<Blob>    a PNG of the scene from activeCamera, at the current resolution, without the HTML UI;
+│  │                                         saveAs ("game.png") also downloads it
 │  ├─ visible, width, height, ready, initialized: RenderSystemState
 │  ├─ createRenderingView(w?, h?), destroy(view?)   destroy(true) also removes the canvas
 │  └─ on("init" [canvas] | "render" [dt, now] | "resize" [w, h] | "destroy")

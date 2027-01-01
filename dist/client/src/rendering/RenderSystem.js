@@ -59,7 +59,14 @@ export class RenderSystem extends EventEmitter {
         this.initialized = RenderSystemState.INITIALIZING;
         const { backend, backgroundColor, shadows, toneMapping, exposure, fullscreen } = this.options;
         const three = { antialias: true, ...this.options.three };
-        this.internals = backend === "WebGPU" ? await this.createWebGPURenderer(three) : new WebGLRenderer({ powerPreference: "high-performance", ...three, canvas: this.canvas });
+        this.internals =
+            backend === "WebGPU"
+                ? await this.createWebGPURenderer(three)
+                : new WebGLRenderer({
+                    powerPreference: "high-performance",
+                    ...three,
+                    canvas: this.canvas,
+                });
         this.internals.setClearColor(backgroundColor ?? "black");
         this.internals.shadowMap.enabled = shadows !== undefined;
         this.internals.shadowMap.type = shadows ?? this.internals.shadowMap.type;
@@ -149,17 +156,18 @@ export class RenderSystem extends EventEmitter {
         canvas.style.height = height;
         return canvas;
     }
-    /** What draws: "WebGL", "WebGPU", or "WebGPU (WebGL 2)" when WebGPU was asked for on a browser without it. */
-    get backend() {
-        if (this.internals instanceof WebGLRenderer) {
-            return "WebGL";
-        }
-        return this.internals.backend.isWebGPUBackend ? "WebGPU" : "WebGPU (WebGL 2)";
-    }
     async createWebGPURenderer(three) {
         const { WebGPURenderer } = await import("three/webgpu");
         const { antialias, alpha, depth, stencil, logarithmicDepthBuffer } = three;
-        const renderer = new WebGPURenderer({ canvas: this.canvas, powerPreference: "high-performance", antialias, alpha, depth, stencil, logarithmicDepthBuffer });
+        const renderer = new WebGPURenderer({
+            canvas: this.canvas,
+            powerPreference: "high-performance",
+            antialias,
+            alpha,
+            depth,
+            stencil,
+            logarithmicDepthBuffer,
+        });
         await renderer.init();
         return renderer;
     }
@@ -186,6 +194,37 @@ export class RenderSystem extends EventEmitter {
             this.active.fit(this.aspect);
         }
         return this;
+    }
+    /**
+     * Captures a screenshot of the current frame rendered by the renderer and returns it as a Blob. Optionally, the screenshot can be saved to a file with the specified name.
+     * @param saveAs Optional name for the saved screenshot file. If provided, the screenshot will be downloaded with this name.
+     * @returns A promise that resolves to a Blob representing the screenshot image.
+     * @throws Error if the renderer is not initialized. Call init() before taking a screenshot.
+     */
+    async screenshot(saveAs) {
+        if (this.initialized !== RenderSystemState.INITIALIZED) {
+            throw new Error("Renderer is not initialized. Call init() before taking a screenshot.");
+        }
+        const blob = await new Promise((resolve, reject) => {
+            this.internals.render(this.scene, this.active);
+            this.canvas.toBlob((image) => {
+                if (image) {
+                    resolve(image);
+                }
+                else {
+                    reject(new Error("Failed to capture screenshot."));
+                }
+            });
+        });
+        if (saveAs !== undefined) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = saveAs;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        return blob;
     }
     destroy(view = false) {
         if (this.initialized === RenderSystemState.NULL) {
@@ -272,6 +311,13 @@ export class RenderSystem extends EventEmitter {
      */
     get isFullscreen() {
         return document.fullscreenElement !== null;
+    }
+    /** What draws: "WebGL", "WebGPU", or "WebGPU (WebGL 2)" when WebGPU was asked for on a browser without it. */
+    get backend() {
+        if (this.internals instanceof WebGLRenderer) {
+            return "WebGL";
+        }
+        return this.internals.backend.isWebGPUBackend ? "WebGPU" : "WebGPU (WebGL 2)";
     }
 }
 //# sourceMappingURL=RenderSystem.js.map

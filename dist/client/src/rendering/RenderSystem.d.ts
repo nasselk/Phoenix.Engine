@@ -102,8 +102,6 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
      * @returns The created canvas element.
      */
     createRenderingView(width?: string, height?: string): HTMLCanvasElement;
-    /** What draws: "WebGL", "WebGPU", or "WebGPU (WebGL 2)" when WebGPU was asked for on a browser without it. */
-    get backend(): string;
     private createWebGPURenderer;
     /** Whether there is a context to draw with: false before `init` and after `destroy`. */
     get ready(): boolean;
@@ -112,6 +110,13 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
      * the canvas changes size; a game calls it after changing the resolution.
      */
     resize(width?: number, height?: number | undefined): this;
+    /**
+     * Captures a screenshot of the current frame rendered by the renderer and returns it as a Blob. Optionally, the screenshot can be saved to a file with the specified name.
+     * @param saveAs Optional name for the saved screenshot file. If provided, the screenshot will be downloaded with this name.
+     * @returns A promise that resolves to a Blob representing the screenshot image.
+     * @throws Error if the renderer is not initialized. Call init() before taking a screenshot.
+     */
+    screenshot(saveAs?: string): Promise<Blob>;
     destroy(view?: boolean): void;
     /**
      * Sets the HTML canvas element used for rendering. When a new canvas is set, it adds an event listener to handle resizing of the canvas.
@@ -149,6 +154,8 @@ export declare class RenderSystem extends EventEmitter<RenderSystemEvents> {
      * Checks if the application is currently in fullscreen mode.
      */
     get isFullscreen(): boolean;
+    /** What draws: "WebGL", "WebGPU", or "WebGPU (WebGL 2)" when WebGPU was asked for on a browser without it. */
+    get backend(): string;
 }
 export {};
 //# sourceMappingURL=RenderSystem.d.ts.map
